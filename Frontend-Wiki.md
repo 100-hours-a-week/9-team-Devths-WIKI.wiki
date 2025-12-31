@@ -1,7 +1,7 @@
-# 프로젝트 이름 Frontend Wiki
+# Devths Frontend Wiki
 
-### [서비스 바로가기](여기에_서비스_URL_삽입)
-[Frontend Repository](여기에_프론트엔드_레포_URL_삽입)
+### ~~[서비스 바로가기](#)~~ 개발 후 추가 예정
+[Frontend Repository](https://github.com/100-hours-a-week/9-team-Devths-FE)
 
 <br />
 
