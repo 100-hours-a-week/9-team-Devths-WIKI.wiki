@@ -69,8 +69,7 @@
 
 ## 아키텍처 구조
 > 
-<img width="1240" height="1373" alt="image" src="https://github.com/user-attachments/assets/d57d0d77-c4d3-488d-9a5d-76f31232947e" />
-
+<img width="614" height="761" alt="image" src="https://github.com/user-attachments/assets/039582bb-3119-4339-a935-30092530ba88" />
 
 <br>
 
