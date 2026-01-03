@@ -86,4 +86,7 @@
 ## 하위 위키 보기
 - [Frontend Wiki 바로가기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Frontend-Wiki)
 - [Backend Wiki 바로가기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Backend-Wiki)
+- [Cloud Wiki 바로가기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Cloud-&-Infra-WIKI)
+- [AI Wiki 바로가기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/AI-Wiki)
+- [Dev Log 바로가기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%E2%9C%8D%EF%B8%8FDev-log)
 <br>
