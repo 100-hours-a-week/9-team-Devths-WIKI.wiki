@@ -14,7 +14,10 @@
 | **Region / Zone** | ap-northeast-2 (Seoul) | Zone a, c 사용 |
 | **Domain** | `https://api.example.com` | Route53 관리 |
 | **Server OS** | Ubuntu 22.04 LTS | |
-| **Infra 담당자** | David. | |
+| **Infra 담당자** | david.lee(이도연), henry.myeong(명혜성) | |
+
+
+<br class="Apple-interchange-newline">
 
 <br>
 
