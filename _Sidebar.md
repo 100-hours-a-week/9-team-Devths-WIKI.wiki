@@ -1,4 +1,4 @@
-# 🚩 Project Dashboard
+# 🚩 Devths Dashboard
 
 ## 🏠 Main
 * [[Home]]
@@ -14,8 +14,9 @@
 
 ---
 
-## 📅 Agile & Scrum Templates
-> 프로세스 및 문서 양식 모음
+<details>
+<summary><b>📂 Agile & Scrum Templates</b></summary>
+<br>
 
 **Planning**
 * [[Vision‐Template]]
@@ -31,3 +32,5 @@
 **Review & Retro**
 * [[Review‐Template]]
 * [[Retrospective‐Template]]
+
+</details>
