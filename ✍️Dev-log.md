@@ -1,7 +1,7 @@
 # ☁️ Devths Cloud & Infra Wiki
 
 ### ~~[서비스 바로가기](여기에_서비스_URL_삽입)~~ 개발 후 추가 예정
-[Infrastructure Repository](https://github.com/100-hours-a-week/9-team-Devths-Infra)
+[Cloud Repository](https://github.com/100-hours-a-week/9-team-Devths-CLOUD)
 
 <br />
 
