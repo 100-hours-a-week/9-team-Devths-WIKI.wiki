@@ -7,7 +7,26 @@
 
 <br>
 
-## 1. 인프라 개요 (Overview)
+## 1. 단계별 설계 문서 (Assignment Details)
+> 과제 요구사항에 맞춰 작성된 상세 설계 문서들입니다. (제목 클릭 시 상세 페이지로 이동)
+
+### 📄 [[Step 1] Big Bang 방식 수작업 배포 설계](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Big-Bang)
+* **상황:** 초기 개발 단계, 배포 자동화 부재
+* **Pain Point:** 배포 시 5분 다운타임 발생, 사람이 직접 명령어 입력하다 실수 발생 가능성 높음
+* **Why Manual?:** 초기 인프라 구조 단순화 및 빠른 개발 환경 세팅을 위함
+
+### 📄 [[Step 2] CI(지속적 통합) 파이프라인 구축 설계](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/CI)
+* **도입 배경:** 협업 인원 증가로 인한 코드 충돌 및 빌드 실패 빈번, 코드 품질 저하 우려
+* **해결 방안:** GitHub Actions 도입, PR 시 자동 빌드/테스트 강제화
+
+### 📄 [[Step 3] CD(지속적 배포) 파이프라인 구축 설계](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/CD)
+* **도입 배경:** 잦은 배포 요구사항, 수동 배포 피로도 증가, 휴먼 에러 방지
+* **배포 전략:** Rolling Update (또는 Blue/Green)
+* **기대 효과:** 버튼 클릭 한 번으로 배포 완료, 문제 발생 시 즉시 롤백 가능
+
+<br>
+
+## 2. 인프라 개요 (Overview)
 | 항목 | 내용 | 비고 |
 | :--- | :--- | :--- |
 | **Cloud Provider** | AWS (Amazon Web Services) | |
@@ -16,12 +35,9 @@
 | **Server OS** | Ubuntu 22.04 LTS | |
 | **Infra 담당자** | david.lee(이도연), henry.myeong(명혜성) | |
 
-
 <br class="Apple-interchange-newline">
 
-<br>
-
-## 2. 기술 스택 및 선정 이유 (Tech Stack & Trade-offs)
+## 3. 기술 스택 및 선정 이유 (Tech Stack & Trade-offs)
 
 | 분류 | 기술 스택 | 선정 이유 (Why) | 대안 비교 및 한계 (Trade-off) |
 | :--- | :--- | :--- | :--- |
@@ -32,9 +48,9 @@
 
 <br>
 
-## 3. 인프라 아키텍처 (Architecture Diagram)
+## 4. 인프라 아키텍처 (Architecture Diagram)
 
-### 3.1. 현재 아키텍처 (Current Architecture)
+### 4.1. 현재 아키텍처 (Current Architecture)
 > **[Version 1.0]** 현재 운영 중인 최종 아키텍처 구성도입니다.
 
 ![Architecture Diagram](https://placehold.co/600x400?text=Insert+Architecture+Diagram)
@@ -44,18 +60,18 @@
     * Private Subnet에 WAS 및 DB 배치로 보안 강화
     * ...
 
-### 3.2. 아키텍처 변천사 (History)
+### 4.2. 아키텍처 변천사 (History)
 서비스 확장과 과제 진행 단계에 따라 아키텍처가 어떻게 발전했는지 기록합니다.
 
-* **[Step 1] Big Bang 수작업 배포:** 단일 EC2, Public IP 직접 접근, 수동 배포 [👉 상세 보기](#)
-* **[Step 2] CI 도입:** 테스트 자동화 및 빌드 파이프라인 구축, Docker 도입 [👉 상세 보기](#)
-* **[Step 3] CD 도입:** 무중단 배포(Blue/Green) 적용, Load Balancer 도입 [👉 상세 보기](#)
+* **[Step 1] Big Bang 수작업 배포:** 단일 EC2, Public IP 직접 접근, 수동 배포 [👉 상세 보기](#-step-1-big-bang-방식-수작업-배포-설계)
+* **[Step 2] CI 도입:** 테스트 자동화 및 빌드 파이프라인 구축, Docker 도입 [👉 상세 보기](#-step-2-ci지속적-통합-파이프라인-구축-설계)
+* **[Step 3] CD 도입:** 무중단 배포(Blue/Green) 적용, Load Balancer 도입 [👉 상세 보기](#-step-3-cd지속적-배포-파이프라인-구축-설계)
 
 <br>
 
-## 4. 배포 파이프라인 (CI/CD Pipeline)
+## 5. 배포 파이프라인 (CI/CD Pipeline)
 
-### 4.1. 프로세스 흐름도
+### 5.1. 프로세스 흐름도
 ![CI/CD Flow](https://placehold.co/600x200?text=Insert+CI/CD+Flow)
 
 ### 4.2. 파이프라인 상세 명세
@@ -63,25 +79,6 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **CI (통합)** | `dev` 브랜치 Push | 1. Java 17 Setup<br>2. Gradle Build<br>3. Unit Test 실행 | Docker Image (Tag: dev-${sha}) | 실패 시 Slack 알림 |
 | **CD (배포)** | `main` 브랜치 Merge | 1. AWS Credentials 설정<br>2. S3 업로드 (CodeDeploy)<br>3. Deploy Trigger | 서비스 배포 완료 | 무중단 배포 적용 |
-
-<br>
-
-## 5. 단계별 설계 문서 (Assignment Details)
-> 과제 요구사항에 맞춰 작성된 상세 설계 문서들입니다. (제목 클릭 시 상세 페이지로 이동)
-
-### 📄 [[Step 1] Big Bang 방식 수작업 배포 설계](#)
-* **상황:** 초기 개발 단계, 배포 자동화 부재
-* **Pain Point:** 배포 시 5분 다운타임 발생, 사람이 직접 명령어 입력하다 실수 발생 가능성 높음
-* **Why Manual?:** 초기 인프라 구조 단순화 및 빠른 개발 환경 세팅을 위함
-
-### 📄 [[Step 2] CI(지속적 통합) 파이프라인 구축 설계](#)
-* **도입 배경:** 협업 인원 증가로 인한 코드 충돌 및 빌드 실패 빈번, 코드 품질 저하 우려
-* **해결 방안:** GitHub Actions 도입, PR 시 자동 빌드/테스트 강제화
-
-### 📄 [[Step 3] CD(지속적 배포) 파이프라인 구축 설계](#)
-* **도입 배경:** 잦은 배포 요구사항, 수동 배포 피로도 증가, 휴먼 에러 방지
-* **배포 전략:** Rolling Update (또는 Blue/Green)
-* **기대 효과:** 버튼 클릭 한 번으로 배포 완료, 문제 발생 시 즉시 롤백 가능
 
 <br>
 
