@@ -19,7 +19,7 @@
 
 ---
 
-## 📂 2. 배포 아키텍처 다이어그램
+## 📂 2. 배포 아키텍처 다이어그램 (V1 기준)
 <img width="913" height="882" alt="image" src="https://github.com/user-attachments/assets/ac314653-a6d1-4d6b-b928-913c4db48e05" />
 
 - GCP의 Compute Engine 인스턴스 하나
