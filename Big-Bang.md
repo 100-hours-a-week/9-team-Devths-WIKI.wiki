@@ -111,22 +111,116 @@ AI 서버 처리 | 실행 산출물 개념 없음 → 별도 처리 필요 | ven
 최종 판단 | 운영 배포 방식으로 부적절하여 제외 | 최종 채택
 
 <br>
+### 배포 스크립트 작성 - 슈도 코드
 
-### 배포 스크립트 작성 -
+```
+# =========================================
+# Big Bang 수작업 배포 - 수도 코드
+# =========================================
+
+function pre_check():
+    print("=== 사전 점검 ===")
+    check_CPU_usage()
+    check_memory_usage()
+    check_disk_space()
+    check_mysql_running()
+    print("사전 점검 완료\n")
+
+function stop_services():
+    print("=== 서비스 중단 ===")
+    nginx.stop()            # Nginx 중지
+    backend.stop()          # 기존 백엔드 종료
+    ai_server.stop()        # 기존 AI 서버 종료
+    print("서비스 중단 완료\n")
+
+function deploy_backend():
+    print("=== 백엔드 배포 ===")
+    git.pull_latest()       # 최신 코드 반영
+    gradle.build()          # Gradle 빌드
+    backend.start()         # JAR 실행
+    print("백엔드 배포 완료\n")
+
+function deploy_ai_server():
+    print("=== AI 서버 배포 ===")
+    activate_virtualenv()   # venv 활성화
+    pip.install_requirements()  # 패키지 설치
+    ai_server.start()       # AI 서버 실행
+    print("AI 서버 배포 완료\n")
+
+function deploy_frontend():
+    print("=== 프론트엔드 배포 ===")
+    npm.install_dependencies()  # node_modules 설치
+    npm.build()                 # 빌드
+    copy_build_to_server()      # 정적 파일 배포
+    print("프론트엔드 배포 완료\n")
+
+function restart_services():
+    print("=== 서비스 재기동 ===")
+    nginx.start()               # Nginx 재시작
+    print("서비스 재기동 완료\n")
+
+function health_check():
+    print("=== 헬스 체크 ===")
+    if check_url("/health") and check_frontend_pages():
+        print("배포 성공 ✅")
+    else:
+        print("배포 실패 ❌")
+        rollback_prompt()
+
+# ============================
+# 전체 배포 실행 순서
+# ============================
+
+function main():
+    pre_check()
+    stop_services()
+    deploy_backend()
+    deploy_ai_server()
+    deploy_frontend()
+    restart_services()
+    health_check()
+
+main()
 
 ```
 
-```
-
-### 롤백 스크립트 작성 -
+### 롤백 스크립트 작성 - 슈도 코드
 
 ```
+# =========================================
+# Big Bang 수작업 배포 - 롤백 수도 코드
+# =========================================
 
-```
+function rollback_backend():
+    print("백엔드 롤백")
+    backend.stop()
+    backend.restore_previous_jar()
+    backend.start()
+    print("백엔드 롤백 완료\n")
 
-### 스크립트 실행 방법
+function rollback_ai_server():
+    print("AI 서버 롤백")
+    ai_server.stop()
+    ai_server.restore_previous_env()
+    ai_server.start()
+    print("AI 서버 롤백 완료\n")
 
-```
+function rollback_frontend():
+    print("프론트엔드 롤백")
+    restore_previous_build_files()
+    print("프론트엔드 롤백 완료\n")
+
+# ============================
+# 전체 배포 실행 순서
+# ============================
+function main_rollback():
+    rollback_backend()
+    rollback_ai_server()
+    rollback_frontend()
+    restart_services()
+    health_check()
+
+main_rollback()
 
 ```
 
@@ -180,10 +274,7 @@ AI 서버 처리 | 실행 산출물 개념 없음 → 별도 처리 필요 | ven
 <br>
 
 ### 5-4. 복구 및 장애 대응
-
-| 항목 | 목표 |
-| --- | --- |
-| **RTO (Recovery Time Objective)** | **30분 이내** | 실제 장애 발생 시 30분 내 복구가 항상 보장되지는 않음 |
-| **RPO (Recovery Point Objective)** | **최근 배포 시점 기준 (수동 백업 기준)** | 수동 백업 시점 이후의 데이터는 복구 불가 |
-- Big Bang 수작업 배포 특성상 **무중단·즉시 복구는 목표로 하지 않음**
-- 대신, **문제 원인 파악 + 명확한 복구 절차를 통한 빠른 정상화**를 목표로 설정
+항목 | 목표 | 현실적 한계
+-- | -- | --
+RTO (Recovery Time Objective) | 30분 이내 | Big Bang 수작업 배포 특성상, 배포 중 오류가 발생하면 수동 확인과 복구에 시간이 더 소요될 수 있음. 실제 장애 발생 시 30분 내 복구가 항상 보장되지는 않음
+RPO (Recovery Point Objective) | 최근 배포 시점 기준 (수동 백업 기준) | 수동 백업 시점 이후의 데이터는 복구 불가. 특히 DB 변경이 많거나 트랜잭션이 많으면 일부 데이터 손실 가능
