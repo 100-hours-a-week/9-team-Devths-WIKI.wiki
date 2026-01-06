@@ -1,5 +1,5 @@
 
-# 서비스 시나리오 + skill
+# service_scenario
 
 ## 📚 목차
 
