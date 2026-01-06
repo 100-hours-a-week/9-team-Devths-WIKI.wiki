@@ -21,7 +21,7 @@
 ---
 
 ## 📂 2. 배포 아키텍처 다이어그램 (V1 기준)
-<img width="913" height="882" alt="image" src="https://github.com/user-attachments/assets/ac314653-a6d1-4d6b-b928-913c4db48e05" />
+<img width="983" height="873" alt="image" src="https://github.com/user-attachments/assets/eccfa163-9a00-4e7c-b056-58e7f9222319" />
 
 - GCP의 Compute Engine 인스턴스 하나
 - 하나의 서버 내에서 프론트엔드, 백엔드, AI 서버, DB 동시 운영
