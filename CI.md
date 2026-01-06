@@ -89,8 +89,8 @@
 
 ```
 (feat/*) → dev → release → main
-					                  ↑
-					               hotfix/*
+			     ↑
+		          hotfix/*
 
 ```
 
