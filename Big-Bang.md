@@ -26,6 +26,7 @@
 
 ## 📂 2. 배포 아키텍처 다이어그램 (V1 기준)
 <img width="983" height="873" alt="image" src="https://github.com/user-attachments/assets/83568062-f5e2-4523-b7fe-a89293683239" />
+
 - GCP의 Compute Engine 인스턴스 하나
 - 하나의 서버 내에서 프론트엔드, 백엔드, AI 서버, DB 동시 운영
 - Nginx를 통한 서브도메인 기반 라우팅
