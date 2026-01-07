@@ -27,7 +27,7 @@
     - 유저 활성화 지표(DAU / MAU ): 20% (근거: Mixpanel & Andrew Chen (a16z) 벤치마크)
     - 읽기 쓰기 비율: 9:1 (근거: Nielsen Norman Group의 '90-9-1 법칙')
     - 평균 체류시간: 약 5~10분 (근거: SimilarWeb Wanted 기준 데이터 참조)
-    - 데이터 용량(근거: HTML 아카이브 통계: https://httparchive.org/reports/page-weight?start=2020_01_01&end=latest&view=list)
+    - 데이터 용량(근거: [HTML 아카이브 통계](https://httparchive.org/reports/page-weight?start=2020_01_01&end=latest&view=list) )
         - 텍스트: 1KB 미만
         - 이미지: 2MB
     - 1인당 일일 게시글 조회 수: 약 10회 (평균 체류시간 10분 기준)
@@ -39,7 +39,7 @@
         - 채용 공고 관련 글: 90% 텍스트
         - 합격 후기 / 자소서 분석 등: 100% 텍스트
         - 고민 상담: 100% 텍스트
-    - 1인당 AI 챗봇 호출 수: 6회 (근거: https://www.jobkorea.co.kr/goodjob/tip/view?News_No=18800)
+    - 1인당 AI 챗봇 호출 수: 6회 ([근거](https://www.jobkorea.co.kr/goodjob/tip/view?News_No=18800))
         - 탐색: 1시간 (채용 플랫폼 등에서 지원할만한 공고를 탐색)
             - AI 호출 약 3회(공고 분석, 기술스택 매칭 등)
         - 서류 작성: 1.5시간(타겟 기업에 알맞게 이력서 및 자소서를 수정)
