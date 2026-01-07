@@ -433,7 +433,7 @@
 
 ### ai_chat_attachments
 
-<img width="714" height="218" alt="erd_ai_chat_attachments" src="https://github.com/user-attachments/assets/bb6f403e-bc6e-43f2-b388-cd418173d896" />
+<img width="815" height="252" alt="erd_ai_chat_attachments" src="https://github.com/user-attachments/assets/4ecb3530-7400-4647-a249-e73643b2b351" />
 
 `ai_chat_attachments` 테이블: AI 채팅에 사용자가 첨부한 파일들의 정보가 저장되는 테이블
 
