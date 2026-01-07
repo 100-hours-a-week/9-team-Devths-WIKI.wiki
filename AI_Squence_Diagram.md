@@ -8,12 +8,13 @@
 ## 📚 목차
 
 - [1. 대화창 생성](#1-대화창-생성)
-- [2. 이력서/포트폴리오 입력 + 마스킹](#2-이력서포트폴리오-입력--마스킹)
+- [2. 이력서/포트폴리오 입력](#2-이력서포트폴리오-입력)
 - [3. 채용공고 입력](#3-채용공고-입력)
 - [4. 분석 + 매칭도](#4-분석--매칭도)
 - [5. 모의면접](#5-모의면접)
 - [6. 일반 대화 + 에이전트](#6-일반-대화--에이전트)
 - [7. 캘린더 일정 파싱 (모달)](#7-캘린더-일정-파싱-모달)
+- [8. 게시판 첨부파일 마스킹](#8-게시판-첨부파일-마스킹)
 - [📋 API Endpoint 요약](#-api-endpoint-요약)
 
 ---
@@ -39,11 +40,10 @@ sequenceDiagram
 
 ---
 
-## 2. 이력서/포트폴리오 입력 + 마스킹
+## 2. 이력서/포트폴리오 입력
 
 **사용 AI API:**
 - `POST /ai/ocr/extract` - OCR 텍스트 추출 (비동기)
-- `POST /ai/resume/process` - 마스킹 처리 (비동기)
 - `POST /ai/file/embed` - 임베딩 저장 (동기)
 
 ```mermaid
@@ -58,28 +58,28 @@ sequenceDiagram
     Web->>Backend: 2. 업로드 요청
     Backend->>Backend: 3. S3에 파일 저장
     
-    Backend->>AIServer: 4. POST /ai/resume/process
-    Note over AIServer: 비동기 처리<br/>task_id 즉시 반환
-    AIServer-->>Backend: 5. task_id 반환
-    
-    loop 폴링
-        Backend->>AIServer: GET /ai/task/{task_id}
-        AIServer-->>Backend: status: processing / completed
+    alt 파일/이미지인 경우
+        Backend->>AIServer: 4. POST /ai/ocr/extract
+        Note over AIServer: 비동기 처리<br/>task_id 즉시 반환
+        AIServer-->>Backend: 5. task_id 반환
+        
+        loop 폴링
+            Backend->>AIServer: GET /ai/task/{task_id}
+            AIServer-->>Backend: status: processing / completed
+        end
+        
+        AIServer-->>Backend: 6. OCR 추출 결과 반환
     end
     
-    AIServer-->>Backend: 6. 마스킹 결과 반환
-    Backend-->>Web: 7. 마스킹 미리보기
-    Web-->>User: 8. 마스킹 결과 확인
-
-    User->>Web: 9. 확인 버튼 클릭
-    Backend->>AIServer: 10. POST /ai/file/embed
+    Backend->>AIServer: 7. POST /ai/file/embed
     Note over AIServer: type: "resume" 또는 "portfolio"
-    AIServer->>VectorDB: 11. 임베딩 저장
-    VectorDB-->>AIServer: 12. 저장 완료
-    AIServer-->>Backend: 13. 완료
-    Backend-->>Web: 14. 저장 완료 응답
-    Web-->>User: 15. 완료 메시지
+    AIServer->>VectorDB: 8. 임베딩 저장
+    VectorDB-->>AIServer: 9. 저장 완료
+    AIServer-->>Backend: 10. 완료
+    Backend-->>Web: 11. 저장 완료 응답
+    Web-->>User: 12. 완료 메시지
 ```
+
 
 ---
 
@@ -163,10 +163,11 @@ sequenceDiagram
 ## 5. 모의면접
 
 **사용 AI API:**
-- `POST /ai/interview` - 질문 생성 + 답변 평가 + 리포트 통합 (스트리밍)
+- `POST /ai/interview/question` - 질문/꼬리질문 생성 (동기, history 기반)
+- `POST /ai/interview/report` - 면접 평가 및 피드백 (스트리밍)
 
-> 💡 기존 `/ai/interview/generate` + `/evaluate` + `/report` 통합
-> 2단계 호출: (1) 질문 생성 (2) 평가 + 리포트
+> 💡 꼬리질문은 DB 저장 없이 LLM에서 즉시 생성
+> 면접 종료 시 전체 Q&A를 일괄 전송하여 리포트 생성 + DB 저장
 
 ```mermaid
 sequenceDiagram
@@ -174,41 +175,89 @@ sequenceDiagram
     participant Web
     participant Backend
     participant AIServer
-    participant VectorDB
     participant LLM
+    participant DB
 
-    Note over User,LLM: [1단계: 질문 생성]
+    Note over User,DB: [1단계: 면접 모드 선택]
     
-    User->>Web: 1. 면접 시작 (유형/난이도/질문수)
-    Web->>Backend: 2. 면접 시작 요청
-    
-    Backend->>AIServer: 3. POST /ai/interview (answers 없이)
-    AIServer->>VectorDB: 4. 이전 면접 Q&A 검색
-    VectorDB-->>AIServer: 5. 과거 약점 영역 반환
-    AIServer->>LLM: 6. 질문 생성 프롬프트
-    LLM-->>AIServer: 7. 질문 목록
-    AIServer-->>Backend: 8. 질문 반환
-    Backend-->>Web: 9. 질문 목록 응답
-    Web-->>User: 10. 첫 질문 출력
+    User->>Web: 1. 면접 유형 선택 (인성/기술)
+    Web->>Web: 2. 면접 모드 시작
 
-    Note over User,LLM: [사용자 답변 입력 - N회 반복]
+    Note over User,DB: [2단계: 첫 질문 생성]
     
-    User->>Web: 11. 답변 입력
-    Web->>Backend: 12. 답변 저장 (Backend에서 관리)
+    Web->>Backend: 3. 첫 질문 요청 (interview_type)
+    Backend->>AIServer: 4. POST /ai/interview/question
+    AIServer->>LLM: 5. 질문 생성 프롬프트
+    LLM-->>AIServer: 6. 질문 반환
+    AIServer-->>Backend: 7. 질문 응답
+    Backend-->>Web: 8. 질문 전달
+    Web-->>User: 9. 첫 질문 출력
+
+    Note over User,DB: [3단계: Q&A 반복 (최대 5개)]
     
-    Note over User,LLM: [2단계: 평가 + 리포트]
+    loop 질문 수 < 5
+        User->>Web: 10. 답변 입력
+        Web->>Web: 11. Q&A 임시 저장 (프론트 state)
+        
+        alt 질문 수 < 5
+            Web->>Backend: 12. 꼬리질문 요청 (history 포함)
+            Backend->>AIServer: 13. POST /ai/interview/question
+            Note over AIServer: history 기반<br/>DB 저장 없음!
+            AIServer->>LLM: 14. 꼬리질문 생성
+            LLM-->>AIServer: 15. 꼬리질문 반환
+            AIServer-->>Backend: 16. 질문 응답
+            Backend-->>Web: 17. 꼬리질문 전달
+            Web-->>User: 18. 꼬리질문 출력
+        end
+    end
+
+    Note over User,DB: [4단계: 면접 종료 + 리포트]
     
-    User->>Web: 13. 면접 종료 요청
-    Web->>Backend: 14. 평가 요청
+    alt 5개 완료
+        Web->>Web: 19a. 자동 종료
+    else 면접 종료 버튼 클릭
+        User->>Web: 19b. 면접 종료 버튼 클릭
+    end
     
-    Backend->>AIServer: 15. POST /ai/interview (answers 포함)
-    AIServer->>LLM: 16. 답변 평가 + 리포트 프롬프트
-    LLM-->>AIServer: 17. 평가 + 리포트 결과
-    AIServer-->>Backend: 18. 결과 반환 (스트리밍)
-    Backend->>Backend: 19. MongoDB에 결과 저장
-    Backend-->>Web: 20. 리포트 응답
-    Web-->>User: 21. 리포트 출력
+    Web-->>User: 20. "면접 모드가 종료하였습니다"
+    
+    Web->>Backend: 21. 전체 Q&A JSON 일괄 전송
+    Note over Backend: { interview_type, qa_list[] }
+    Backend->>AIServer: 22. POST /ai/interview/report
+    AIServer->>LLM: 23. 리포트 생성 프롬프트
+    LLM-->>AIServer: 24. 리포트 결과 (스트리밍)
+    AIServer-->>Backend: 25. 리포트 반환
+    Backend->>DB: 26. Q&A + 리포트 저장
+    Backend-->>Web: 27. 리포트 응답 (스트리밍)
+    Web-->>User: 28. 리포트 출력
+    Web->>Web: 29. 일반 문답 모드로 전환
 ```
+
+### 요청/응답 예시
+
+**질문 생성 요청:**
+```json
+{
+  "interview_type": "technical",
+  "history": [
+    { "role": "assistant", "content": "React의 Virtual DOM이 뭔가요?" },
+    { "role": "user", "content": "실제 DOM과 비교해서..." }
+  ]
+}
+```
+
+**리포트 생성 요청 (면접 종료 시):**
+```json
+{
+  "interview_type": "technical",
+  "qa_list": [
+    { "question": "...", "answer": "...", "is_followup": false },
+    { "question": "꼬리질문...", "answer": "...", "is_followup": true }
+  ],
+  "ended_by": "auto"  // 또는 "manual"
+}
+```
+
 
 ---
 
@@ -308,40 +357,121 @@ sequenceDiagram
 
 ---
 
+## 8. 게시판 첨부파일 마스킹
+
+**사용 AI API:**
+- `POST /ai/masking/draft` - 1차 개인정보 마스킹 (비동기)
+
+> 📌 게시글 작성 시 첨부파일 업로드에서 개인정보 자동 마스킹
+> 💡 **사용자 수정은 AI 불필요** - 프론트엔드 편집 후 백엔드에서 처리
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Web
+    participant Backend
+    participant AIServer
+    participant LLM
+
+    Note over User,LLM: [1단계: 첨부파일 업로드 + AI 마스킹 대기]
+    
+    User->>Web: 1. 게시글 작성 중 파일 첨부 (이미지/PDF)
+    Web->>Web: 2. 마스킹 대기 모달 표시
+    Note over Web: "잠시만 기다려주세요"<br/>로딩 스피너
+    Web->>Backend: 3. 마스킹 요청
+    
+    Backend->>AIServer: 4. POST /ai/masking/draft
+    Note over AIServer: 비동기 처리<br/>task_id 즉시 반환
+    AIServer-->>Backend: 5. task_id 반환
+    
+    loop 폴링
+        Backend->>AIServer: GET /ai/task/{task_id}
+        AIServer-->>Backend: status: processing / completed
+    end
+    
+    AIServer->>LLM: 6. VLM으로 개인정보 좌표 추출
+    LLM-->>AIServer: 7. 마스킹 영역 좌표 반환
+    AIServer-->>Backend: 8. 1차 마스킹 결과 반환
+    
+    alt 성공
+        Backend-->>Web: 9a. 마스킹된 썸네일 + 좌표 정보 반환
+        Web->>Web: 10a. 대기 모달 자동 닫힘
+        Web-->>User: 11a. 첨부 파일 카드에 썸네일 표시
+    else 실패
+        Backend-->>Web: 9b. 에러 반환
+        Web->>Web: 10b. 대기 모달 자동 닫힘
+        Web-->>User: 11b. 에러 토스트 표시
+    end
+
+    Note over User,Backend: [2단계: 사용자 직접 편집 (선택적) - AI 불필요]
+    
+    User->>Web: 12. 편집(연필) 버튼 클릭
+    Web-->>User: 13. 캔버스 편집 모달 열기
+    User->>Web: 14. 마스킹 영역 직접 추가/제거
+    User->>Web: 15. 확인 버튼 클릭
+    
+    Web->>Backend: 16. 수정된 마스킹 영역 좌표 전송
+    Note over Backend: 좌표 기반 블러 처리<br/>AI 호출 없음!
+    Backend->>Backend: 17. 최종 마스킹 이미지 생성
+    Backend-->>Web: 18. 업데이트 완료
+    Web-->>User: 19. 첨부 파일 카드 업데이트
+
+    Note over User,Backend: [3단계: 게시글 등록]
+    
+    User->>Web: 20. 게시글 등록 버튼 클릭
+    Web->>Backend: 21. 게시글 + 마스킹된 파일 등록 요청
+    Backend->>Backend: 22. S3에 마스킹된 파일 저장
+    Backend->>Backend: 23. DB에 게시글 저장
+    Backend-->>Web: 24. 등록 완료
+    Web-->>User: 25. 완료 메시지
+```
+
+
+---
+
 ## 📋 API Endpoint 요약
 
-### AI Server API (FastAPI) - 총 7개
+### AI Server API (FastAPI) - 총 8개
 
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
 | 1 | `/ai/ocr/extract` | POST | OCR/VLM 텍스트 추출 | 🔄 비동기 |
-| 2 | `/ai/resume/process` | POST | 이력서/포트폴리오 OCR + 마스킹 | 🔄 비동기 |
-| 3 | `/ai/file/embed` | POST | 파일 임베딩 저장 (type: resume/portfolio/job_posting) | ⚡ 동기 |
-| 4 | `/ai/analyze` | POST | 분석 + 매칭도 (통합) | 📡 스트리밍 |
-| 5 | `/ai/interview` | POST | 면접 질문/평가/리포트 (통합, 2단계) | 📡 스트리밍 |
+| 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 (type: resume/portfolio/job_posting) | ⚡ 동기 |
+| 3 | `/ai/analyze` | POST | 분석 + 매칭도 (통합) | 📡 스트리밍 |
+| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 (history 기반) | ⚡ 동기 |
+| 5 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
 | 6 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
 | 7 | `/ai/calendar/parse` | POST | 캘린더 일정 파싱 (모달용) | ⚡ 동기 |
+| 8 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+
+> 📌 **마스킹 수정**: 사용자가 프론트엔드에서 직접 수정 후 백엔드에서 처리 (AI 불필요)
 
 ### Backend API (Spring Boot)
 
 | Endpoint | Method | 설명 | 호출하는 AI API |
 |----------|--------|------|----------------|
 | `/api/chat/rooms` | POST | 대화창 생성 | 없음 |
-| `/api/resume/upload` | POST | 이력서 업로드 | 1, 2, 3 |
-| `/api/job-posting/upload` | POST | 채용공고 업로드 | 1, 3 |
-| `/api/analyze` | POST | 분석 요청 | 4 |
-| `/api/interview` | POST | 면접 요청 | 5 |
+| `/api/resume/upload` | POST | 이력서 업로드 | 1, 2 |
+| `/api/job-posting/upload` | POST | 채용공고 업로드 | 1, 2 |
+| `/api/analyze` | POST | 분석 요청 | 3 |
+| `/api/interview/question` | POST | 면접 질문/꼬리질문 요청 | 4 |
+| `/api/interview/report` | POST | 면접 평가 및 피드백 요청 | 5 |
 | `/api/chat/message` | POST | 대화/에이전트 | 6 |
 | `/api/calendar/parse` | POST | 일정 파싱 | 7 |
 | `/api/calendar/register` | POST | 일정 등록 | 없음 (Google Calendar 직접) |
+| `/api/board/upload` | POST | 게시판 첨부파일 1차 마스킹 | 8 |
+| `/api/board/masking/apply` | POST | 마스킹 수정 적용 | 없음 (Backend 직접 처리) |
+| `/api/board/post` | POST | 게시글 등록 | 없음 |
 
 ### API 통합 내역
 
-> 📌 기존 11개 → 7개로 통합
+> 📌 기존 API 통합 + 마스킹 단순화
 
-| 기존 API | 통합된 API |
+| 기존 API | 변경된 API |
 |----------|-----------|
 | `/ai/resume/embed` + `/ai/job-posting/embed` | `/ai/file/embed` (type으로 구분) |
 | `/ai/analyze` + `/ai/matching` | `/ai/analyze` |
-| `/ai/interview/generate` + `/evaluate` + `/report` | `/ai/interview` |
+| `/ai/interview/generate` + `/evaluate` + `/report` | `/ai/interview/question` + `/ai/interview/report` |
 | `/ai/calendar/extract` | `/ai/calendar/parse` |
+| `/ai/resume/process` (마스킹) | `/ai/masking/draft` (1차만, 수정은 Backend) |
+
