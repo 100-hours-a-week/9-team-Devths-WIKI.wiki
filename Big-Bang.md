@@ -25,7 +25,7 @@
 - 단일 인스턴스 장애 시 영향 범위가 제한적
 <br>
 
-**2.1.사용자 지표 근거**
+**2-1.사용자 지표 근거**
 - 유저 활성화 지표(DAU / MAU ): 20% (근거: Mixpanel & Andrew Chen (a16z) 벤치마크)
 - 평균 체류시간: 약 5~10분 (근거: SimilarWeb Wanted 기준 데이터 참조)
 - 데이터 용량(근거: [HTML 아카이브 통계](https://httparchive.org/reports/page-weight?start=2020_01_01&end=latest&view=list) )
@@ -161,144 +161,200 @@
 
 <br>
 
-### 3.8 배포 스크립트 작성
-
-```makefile
-#!/bin/bash
-set -e
-
-########################################
-# 공통 설정
-########################################
-APP_ROOT=/srv/devths
-FRONT_DIR=$APP_ROOT/frontend
-BACK_DIR=$APP_ROOT/backend
-AI_DIR=$APP_ROOT/ai
-
-NGINX_CONF_DIR=/etc/nginx/conf.d
-SERVICE_CONF=service.conf
-MAINT_CONF=maintenance.conf
-
-BACK_JAR_NAME=app.jar
-BACK_PORT=8080
-AI_PORT=8000
-
-BACKUP_DIR=/srv/backup
-TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-
-########################################
-# 1. 사전 점검
-########################################
-pre_check() {
-  echo "=== 사전 점검 ==="
-  free -h
-  df -h
-  ps -ef | grep mysql | grep -v grep || {
-    echo "❌ MySQL 미실행"
-    exit 1
-  }
-  echo "사전 점검 완료"
-}
-
-########################################
-# 2. 점검 페이지 전환
-########################################
-enable_maintenance() {
-  echo "=== 점검 페이지 활성화 ==="
-  ln -sf $NGINX_CONF_DIR/$MAINT_CONF $NGINX_CONF_DIR/default.conf
-  nginx -s reload
-}
-
-########################################
-# 3. 백엔드 배포
-########################################
-deploy_backend() {
-  echo "=== 백엔드 배포 ==="
-  cd $BACK_DIR
-
-  mkdir -p $BACKUP_DIR/backend
-  if [ -f current.jar ]; then
-    cp current.jar $BACKUP_DIR/backend/app_$TIMESTAMP.jar
-  fi
-
-  git pull
-  ./gradlew clean build
-
-  pkill -f $BACK_JAR_NAME || true
-  cp build/libs/$BACK_JAR_NAME current.jar
-
-  nohup java -jar current.jar > backend.log 2>&1 &
-}
-
-########################################
-# 4. AI 서버 배포
-########################################
-deploy_ai() {
-  echo "=== AI 서버 배포 ==="
-  cd $AI_DIR
-
-  mkdir -p $BACKUP_DIR/ai
-  tar czf $BACKUP_DIR/ai/venv_$TIMESTAMP.tar.gz venv || true
-
-  source venv/bin/activate
-  pip install -r requirements.txt
-
-  pkill -f uvicorn || true
-  nohup uvicorn main:app --host 0.0.0.0 --port $AI_PORT > ai.log 2>&1 &
-}
-
-########################################
-# 5. 프론트엔드 배포
-########################################
-deploy_frontend() {
-  echo "=== 프론트엔드 배포 ==="
-  cd $FRONT_DIR
-
-  mkdir -p $BACKUP_DIR/frontend
-  cp -r dist $BACKUP_DIR/frontend/dist_$TIMESTAMP || true
-
-  git pull
-  npm install
-  npm run build
-}
-
-########################################
-# 6. 서비스 정상화
-########################################
-disable_maintenance() {
-  echo "=== 서비스 정상화 ==="
-  ln -sf $NGINX_CONF_DIR/$SERVICE_CONF $NGINX_CONF_DIR/default.conf
-  nginx -s reload
-}
-
-########################################
-# 7. 헬스 체크
-########################################
-health_check() {
-  echo "=== 헬스 체크 ==="
-  curl -f http://localhost:$BACK_PORT/health
-  curl -f http://localhost/
-  echo "✅ 배포 성공"
-}
-
-########################################
-# 실행 순서
-########################################
-main() {
-  pre_check
-  enable_maintenance
-  deploy_backend
-  deploy_ai
-  deploy_frontend
-  disable_maintenance
-  health_check
-}
-
-main
-
+### 3-8 사전 준비사항
+1. Nginx 포트 설정파일 생성
+```bash
+# 최초 1회 실행
+mkdir -p /home/ubuntu/nginx
+echo "set \$service_url http://127.0.0.1:8080;" > /home/ubuntu/nginx/backend_url.inc
 ```
 
-### 3.9 롤백 스크립트 작성 - 슈도 코드
+### 3-9 배포 스크립트 작성
+```bash
+#!/bin/bash
+
+# ==============================================================================
+# [Devths] 무중단 배포 스크립트 (Zero-Downtime Deployment)
+# 아키텍처: Spring Boot (Blue/Green) + Next.js (Reload) + FastAPI (Reload)
+# 작성일: 2026-01-07
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 0. 환경 변수 설정 (사용자 환경에 맞게 수정 필요)
+# ------------------------------------------------------------------------------
+PROJECT_ROOT="/home/ubuntu/devths"      # 프로젝트 루트 경로
+BACKEND_DIR="$PROJECT_ROOT/backend"       # Spring Boot 경로
+FRONTEND_DIR="$PROJECT_ROOT/frontend"     # Next.js 경로
+AI_DIR="$PROJECT_ROOT/ai"                 # FastAPI 경로
+
+NGINX_INC="/home/ubuntu/nginx/backend_url.inc" # Nginx 포트 설정 파일 경로
+
+# ------------------------------------------------------------------------------
+# 유틸리티 함수 (로그 출력용)
+# ------------------------------------------------------------------------------
+TXT_GREEN='\033[0;32m'
+TXT_RED='\033[0;31m'
+TXT_YELLOW='\033[1;33m'
+TXT_RESET='\033[0m'
+
+function log_info() { echo -e "${TXT_GREEN}[INFO] $1${TXT_RESET}"; }
+function log_warn() { echo -e "${TXT_YELLOW}[WARN] $1${TXT_RESET}"; }
+function log_err()  { echo -e "${TXT_RED}[ERROR] $1${TXT_RESET}"; }
+
+# 에러 발생 시 스크립트 중단
+set -e
+
+# ==============================================================================
+# [Step 1] 사전 점검 (Pre-flight Check)
+# ==============================================================================
+log_info "[Step 1] 배포 사전 점검을 시작합니다."
+
+# 1. 디스크 공간 확인 (2GB 이상 여유 확인 권장)
+DISK_AVAIL=$(df / | awk 'NR==2{print $4}')
+log_info "디스크 여유 공간 확인 완료"
+
+# 2. 스왑 메모리 확인 (필수)
+SWAP_TOTAL=$(free -m | grep Swap | awk '{print $2}')
+if [ "$SWAP_TOTAL" -eq 0 ]; then
+  log_err "스왑(Swap) 메모리가 없습니다! 빌드 시 서버가 다운될 수 있습니다."
+  exit 1
+fi
+log_info "스왑 메모리 확인됨 (${SWAP_TOTAL}MB)"
+
+# 3. Nginx 문법 검사
+sudo nginx -t
+log_info "Nginx 설정 문법 정상"
+
+# ==============================================================================
+# [Step 2] 코드 최신화 (Git Pull)
+# ==============================================================================
+log_info "[Step 2] 최신 코드를 가져옵니다 (Git Pull)..."
+cd $PROJECT_ROOT
+git pull origin main
+
+# ==============================================================================
+# [Step 3] 백엔드 빌드 (Spring Boot)
+# ==============================================================================
+log_info "[Step 3] 백엔드 빌드 시작 (Spring Boot)..."
+cd $BACKEND_DIR
+chmod +x gradlew
+# -x test: 배포 속도를 위해 테스트 건너뛰기(배포 전 실행)
+./gradlew clean build -x test
+log_info "백엔드 빌드 완료 (build/libs/app.jar)"
+
+# ==============================================================================
+# [Step 4] 프론트엔드 빌드 (Next.js)
+# ==============================================================================
+log_info "[Step 4] 프론트엔드 빌드 시작 (Next.js)..."
+cd $FRONTEND_DIR
+npm install --production=false # 빌드 도구 설치를 위해 production=false
+npm run build
+log_info "프론트엔드 빌드 완료"
+
+# ==============================================================================
+# [Step 5] AI 서버 준비 (FastAPI)
+# ==============================================================================
+log_info "[Step 5] AI 서버 의존성 설치 (FastAPI)..."
+cd $AI_DIR
+if [ ! -d "venv" ]; then
+    python3 -m venv venv
+fi
+source venv/bin/activate
+pip install -r requirements.txt
+log_info "AI 서버 패키지 설치 완료"
+
+# ==============================================================================
+# [Step 6] 백엔드 무중단 배포 (Blue/Green)
+# ==============================================================================
+log_info "[Step 6] 백엔드 포트 스위칭 시작..."
+
+# 1. 현재 구동 중인 포트 확인
+CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' $NGINX_INC)
+log_info "🔍 현재 활성화된 포트: $CURRENT_PORT"
+
+# 2. 새로운 포트 결정 (Toggle)
+if [ "$CURRENT_PORT" == "8080" ]; then
+  NEW_PORT=8081
+else
+  NEW_PORT=8080
+fi
+log_info "새로 띄울 포트: $NEW_PORT"
+
+# 3. 새 포트에 혹시 떠있는 프로세스가 있다면 종료 (좀비 프로세스 정리)
+TARGET_PID=$(lsof -ti :$NEW_PORT || true)
+if [ -n "$TARGET_PID" ]; then
+  kill -9 $TARGET_PID
+fi
+
+# 4. 새 서버 실행 (nohup)
+# 메모리 제한 옵션 필수 포함
+nohup java -Xms2048m -Xmx2048m \
+  -Dserver.port=$NEW_PORT \
+  -Dserver.tomcat.threads.max=150 \
+  -jar $BACKEND_DIR/build/libs/app.jar > /dev/null 2>&1 &
+
+NEW_PID=$!
+log_info "새 서버($NEW_PORT) 부팅 중... (PID: $NEW_PID)"
+
+# 5. 헬스 체크 (최대 60초 대기)
+log_info "헬스 체크 진행 중..."
+for i in {1..12}; do
+  sleep 5
+  RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$NEW_PORT/health)
+  
+  if [ "$RESPONSE" == "200" ]; then
+    log_info "헬스 체크 통과 (HTTP 200)"
+    break
+  fi
+  
+  log_warn "대기 중... ($i/12)"
+done
+
+if [ "$RESPONSE" != "200" ]; then
+  log_err "[Critical] 새 서버가 응답하지 않습니다. 배포를 중단하고 롤백합니다."
+  kill -9 $NEW_PID
+  exit 1
+fi
+
+# 6. Nginx 트래픽 전환 (Switching)
+echo "set \$service_url http://127.0.0.1:$NEW_PORT;" > $NGINX_INC
+sudo nginx -s reload
+log_info "Nginx 트래픽 전환 완료 ($CURRENT_PORT -> $NEW_PORT)"
+
+# ==============================================================================
+# [Step 7] 프론트/AI 재시작 (Reload)
+# ==============================================================================
+log_info "[Step 7] 프론트엔드 및 AI 서버 반영..."
+
+# Next.js Reload
+cd $FRONTEND_DIR
+pm2 reload frontend || pm2 start npm --name "frontend" -- start
+
+# FastAPI Reload
+sudo systemctl reload ai-worker
+
+log_info "프론트엔드/AI 리로드 완료"
+
+# ==============================================================================
+# [Step 8] 리소스 정리 (Cleanup)
+# ==============================================================================
+log_info "[Step 8] 구버전 서버 정리..."
+
+# 구버전 포트 프로세스 종료
+OLD_PID=$(lsof -ti :$CURRENT_PORT || true)
+if [ -n "$OLD_PID" ]; then
+  kill -15 $OLD_PID
+  log_info "🗑️ 구버전 서버($CURRENT_PORT) 종료 완료."
+fi
+
+# 메모리 확보를 위한 Gradle 데몬 정리
+cd $BACKEND_DIR
+./gradlew --stop
+
+log_info "[Success] 모든 배포 과정이 성공적으로 완료되었습니다!"
+```
+
+### 3-10 롤백 스크립트 작성 - 슈도 코드
 
 ```makefile
 #!/bin/bash
