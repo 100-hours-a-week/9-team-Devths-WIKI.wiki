@@ -1,17 +1,20 @@
 ## Big Bang 방식 수작업 배포 설계
 
 > 💡 Big Bang 배포란? 모든 컴포넌트를 한 번에 수동으로 설치 및 배포하는 전략으로, 초기 서비스 개발 및 팀 숙련도 향상에 적합한 방식이다.
+> 
 
 ---
 
 ## ✨ 1. 도입 배경
 
 **1. 빠른 MVP 출시**
+
 - 초기 단계에서는 **기능 완성도보다 사용자 피드백 확보와 문제 검증이 우선**
 - 복잡한 자동화 체계 구축보다 **서비스 구조와 요청 흐름을 빠르게 검증할 수 있는 수작업 배포 방식을 채택**
 <br>
 
 **2. 적은 이용자 수에 따른 인스턴스 절약**
+
 - 월 평균 활성 사용자 수(MAU) 약 200명 수준 (KTB 내부 약 150 + 디스콰이엇 유입 약 50)
     - 디스콰이엇 최근 프로젝트 클릭 수 기반 도출. (링크 기준 7일간 노출 30~50, 인기글 기준 약 250건 클릭)
 - 일 평균 활성 사용자 수(DAU) 약 40명 수준 (SaaS 기준 DAU/MAU 비율 Median 13%, Community 기준 Median 20%, 따라서 20%로 설정 [근거] Mixpanel 2021 Product Benchmarks Report)
@@ -25,6 +28,7 @@
 ---
 
 ## 📂 2. 배포 아키텍처 다이어그램 (V1 기준)
+
 <img width="983" height="873" alt="image" src="https://github.com/user-attachments/assets/83568062-f5e2-4523-b7fe-a89293683239" />
 
 - GCP의 Compute Engine 인스턴스 하나
@@ -41,7 +45,7 @@
 
 - 배포 방식: **일괄 수작업 배포 (Big Bang)**
 - 배포 환경: GCP Compute Engine (1대)
-- 배포 대상: 프론트엔드, 백엔드 API, AI  DB
+- 배포 대상: 프론트엔드, 백엔드 API, AI DB
 - 접속 방식: SSH 직접 접속
 <br>
 
@@ -55,19 +59,21 @@
 | AI 서버 빌드 및 배포 | 클라우드 담당자, AI 담당자 | AI 서버 환경 설정 및 실행 |
 | 도메인 및 인프라 점검 | 클라우드 담당자 | Nginx, 도메인, 포트 상태 확인 |
 | 기능 테스트 및 완료 보고 | 각 파트별 담당자 | 배포 후 기능 검증 및 보고 |
+
 <br>
 
 ### 3-3. 배포 절차(Step-by-Step)
 
-| 단계 | 절차 | 설명 |
-| --- | --- | --- |
-| 1 | 사전 점검 | CPU/메모리/디스크 상태 및 MySQL 실행 여부 확인 |
-| 2 | 서비스 중단 | Nginx 중지 → 잘못된 트래픽 차단 |
-| 3 | 백엔드 배포 | Gradle 빌드 → 기존 JAR 프로세스 종료 |
-| 4 | AI 서버 배포 | venv 활성화 → 패키지 설치 및 서버 재기동 |
-| 5 | 프론트 배포 | npm build → 정적 파일 교체 |
-| 6 | 서비스 재기동 | Nginx 재시작 |
-| 7 | 헬스 체크 | API /health, 메인 페이지 접근 확인 |
+| 단계 | 절차 | 설명 | 소요 시간 |
+| --- | --- | --- | --- |
+| 1 | 사전 점검 | CPU/메모리/디스크 상태 및 MySQL 실행 여부 확인 | 2~3분 |
+| 2 | 서비스 중단 | Nginx 점검 페이지 띄우기 | 1~2분 |
+| 3 | 백엔드 배포 | Gradle 빌드 → 기존 JAR 프로세스 종료 | 5~7분 |
+| 4 | AI 서버 배포 | venv 활성화 → 패키지 설치 및 서버 재기동 | 3~5분 |
+| 5 | 프론트 배포 | npm build → 정적 파일 교체 | 3~4분 |
+| 6 | 서비스 재기동 | Nginx 정상화 | 1~2분 |
+| 7 | 헬스 체크 | API /health, 메인 페이지 접근 확인 | 3~5분 |
+
 <br>
 
 ### 3-4. 예상 소요 시간 및 다운타임
@@ -85,7 +91,7 @@
 | --- | --- | --- |
 | 배포 전 | 인스턴스 상태(CPU/메모리/디스크) | ☐ |
 | 배포 전 | Git 최신 코드 반영 여부 | ☐ |
-| 배포 중 | Nginx 중지 확인 | ☐ |
+| 배포 중 | Nginx 점검 페이지 확인 | ☐ |
 | 배포 후 | API 헬스 체크 | ☐ |
 | 배포 후 | 프론트 주요 화면 동작 | ☐ |
 | 배포 후 | 에러 로그 확인 | ☐ |
@@ -102,131 +108,261 @@
 
 ### 3-7. 배포 명령어 실행 위치 고려
 
-구분 | ① 로컬 컴퓨터 빌드 후 scp 전달 (검토 후 제외) | ② EC2 인스턴스 내부 빌드 및 배포 (최종 선택)
--- | -- | --
-빌드 위치 | 개발자 개인 로컬 PC | EC2 운영 인스턴스 내부
-프런트엔드 처리 | 로컬 build 후 scp 전송 | 서버에서 직접 build 또는 정적 파일 생성
-백엔드 처리 | 로컬 Gradle build → JAR scp | 서버에서 Gradle build → JAR 실행
-AI 서버 처리 | 실행 산출물 개념 없음 → 별도 처리 필요 | venv 포함 실행 환경 그대로 구성
-환경 일관성 | ❌ OS, 라이브러리, 버전에 따라 결과 달라짐 | ✅ 실제 운영 환경과 100% 동일
-재현성 | ❌ 동일 커밋이어도 빌드 결과 상이 가능 | ✅ 장애 시 동일 환경에서 재현 가능
-보안 관점 | ❌ 로컬 PC는 신뢰 경계 밖, 키·권한 노출 위험 | ✅ 운영 서버 내부에서만 배포 수행
-감사·추적 | ❌ 누가·어디서 빌드했는지 추적 어려움 | ✅ 서버 로그 기준 배포 이력 관리 가능
-운영 적합성 | ❌ 개인 프로젝트 수준에만 적합 | ✅ 운영 환경 배포 방식으로 적합
-최종 판단 | 운영 배포 방식으로 부적절하여 제외 | 최종 채택
+| 구분 | ① 로컬 컴퓨터 빌드 후 scp 전달 (검토 후 제외) | ② EC2 인스턴스 내부 빌드 및 배포 (최종 선택) |
+| --- | --- | --- |
+| 빌드 위치 | 개발자 개인 로컬 PC | EC2 운영 인스턴스 내부 |
+| 프런트엔드 처리 | 로컬 build 후 scp 전송 | 서버에서 직접 build 또는 정적 파일 생성 |
+| 백엔드 처리 | 로컬 Gradle build → JAR scp | 서버에서 Gradle build → JAR 실행 |
+| AI 서버 처리 | 실행 산출물 개념 없음 → 별도 처리 필요 | venv 포함 실행 환경 그대로 구성 |
+| 환경 일관성 | ❌ OS, 라이브러리, 버전에 따라 결과 달라짐 | ✅ 실제 운영 환경과 100% 동일 |
+| 재현성 | ❌ 동일 커밋이어도 빌드 결과 상이 가능 | ✅ 장애 시 동일 환경에서 재현 가능 |
+| 보안 관점 | ❌ 로컬 PC는 신뢰 경계 밖, 키·권한 노출 위험 | ✅ 운영 서버 내부에서만 배포 수행 |
+| 감사·추적 | ❌ 누가·어디서 빌드했는지 추적 어려움 | ✅ 서버 로그 기준 배포 이력 관리 가능 |
+| 운영 적합성 | ❌ 개인 프로젝트 수준에만 적합 | ✅ 운영 환경 배포 방식으로 적합 |
+| 최종 판단 | 운영 배포 방식으로 부적절하여 제외 | 최종 채택 |
 
 <br>
 
-### 3.8 배포 스크립트 작성 - 슈도 코드
+### 3.8 배포 스크립트 작성
 
-```
-# =========================================
-# Big Bang 수작업 배포 - 수도 코드
-# =========================================
+```makefile
+#!/bin/bash
+set -e
 
-function pre_check():
-    print("=== 사전 점검 ===")
-    check_CPU_usage()
-    check_memory_usage()
-    check_disk_space()
-    check_mysql_running()
-    print("사전 점검 완료\n")
+########################################
+# 공통 설정
+########################################
+APP_ROOT=/srv/devths
+FRONT_DIR=$APP_ROOT/frontend
+BACK_DIR=$APP_ROOT/backend
+AI_DIR=$APP_ROOT/ai
 
-function stop_services():
-    print("=== 서비스 중단 ===")
-    nginx.stop()            # Nginx 중지
-    backend.stop()          # 기존 백엔드 종료
-    ai_server.stop()        # 기존 AI 서버 종료
-    print("서비스 중단 완료\n")
+NGINX_CONF_DIR=/etc/nginx/conf.d
+SERVICE_CONF=service.conf
+MAINT_CONF=maintenance.conf
 
-function deploy_backend():
-    print("=== 백엔드 배포 ===")
-    git.pull_latest()       # 최신 코드 반영
-    gradle.build()          # Gradle 빌드
-    backend.start()         # JAR 실행
-    print("백엔드 배포 완료\n")
+BACK_JAR_NAME=app.jar
+BACK_PORT=8080
+AI_PORT=8000
 
-function deploy_ai_server():
-    print("=== AI 서버 배포 ===")
-    activate_virtualenv()   # venv 활성화
-    pip.install_requirements()  # 패키지 설치
-    ai_server.start()       # AI 서버 실행
-    print("AI 서버 배포 완료\n")
+BACKUP_DIR=/srv/backup
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
-function deploy_frontend():
-    print("=== 프론트엔드 배포 ===")
-    npm.install_dependencies()  # node_modules 설치
-    npm.build()                 # 빌드
-    copy_build_to_server()      # 정적 파일 배포
-    print("프론트엔드 배포 완료\n")
+########################################
+# 1. 사전 점검
+########################################
+pre_check() {
+  echo "=== 사전 점검 ==="
+  free -h
+  df -h
+  ps -ef | grep mysql | grep -v grep || {
+    echo "❌ MySQL 미실행"
+    exit 1
+  }
+  echo "사전 점검 완료"
+}
 
-function restart_services():
-    print("=== 서비스 재기동 ===")
-    nginx.start()               # Nginx 재시작
-    print("서비스 재기동 완료\n")
+########################################
+# 2. 점검 페이지 전환
+########################################
+enable_maintenance() {
+  echo "=== 점검 페이지 활성화 ==="
+  ln -sf $NGINX_CONF_DIR/$MAINT_CONF $NGINX_CONF_DIR/default.conf
+  nginx -s reload
+}
 
-function health_check():
-    print("=== 헬스 체크 ===")
-    if check_url("/health") and check_frontend_pages():
-        print("배포 성공 ✅")
-    else:
-        print("배포 실패 ❌")
-        rollback_prompt()
+########################################
+# 3. 백엔드 배포
+########################################
+deploy_backend() {
+  echo "=== 백엔드 배포 ==="
+  cd $BACK_DIR
 
-# ============================
-# 전체 배포 실행 순서
-# ============================
+  mkdir -p $BACKUP_DIR/backend
+  if [ -f current.jar ]; then
+    cp current.jar $BACKUP_DIR/backend/app_$TIMESTAMP.jar
+  fi
 
-function main():
-    pre_check()
-    stop_services()
-    deploy_backend()
-    deploy_ai_server()
-    deploy_frontend()
-    restart_services()
-    health_check()
+  git pull
+  ./gradlew clean build
 
-main()
+  pkill -f $BACK_JAR_NAME || true
+  cp build/libs/$BACK_JAR_NAME current.jar
+
+  nohup java -jar current.jar > backend.log 2>&1 &
+}
+
+########################################
+# 4. AI 서버 배포
+########################################
+deploy_ai() {
+  echo "=== AI 서버 배포 ==="
+  cd $AI_DIR
+
+  mkdir -p $BACKUP_DIR/ai
+  tar czf $BACKUP_DIR/ai/venv_$TIMESTAMP.tar.gz venv || true
+
+  source venv/bin/activate
+  pip install -r requirements.txt
+
+  pkill -f uvicorn || true
+  nohup uvicorn main:app --host 0.0.0.0 --port $AI_PORT > ai.log 2>&1 &
+}
+
+########################################
+# 5. 프론트엔드 배포
+########################################
+deploy_frontend() {
+  echo "=== 프론트엔드 배포 ==="
+  cd $FRONT_DIR
+
+  mkdir -p $BACKUP_DIR/frontend
+  cp -r dist $BACKUP_DIR/frontend/dist_$TIMESTAMP || true
+
+  git pull
+  npm install
+  npm run build
+}
+
+########################################
+# 6. 서비스 정상화
+########################################
+disable_maintenance() {
+  echo "=== 서비스 정상화 ==="
+  ln -sf $NGINX_CONF_DIR/$SERVICE_CONF $NGINX_CONF_DIR/default.conf
+  nginx -s reload
+}
+
+########################################
+# 7. 헬스 체크
+########################################
+health_check() {
+  echo "=== 헬스 체크 ==="
+  curl -f http://localhost:$BACK_PORT/health
+  curl -f http://localhost/
+  echo "✅ 배포 성공"
+}
+
+########################################
+# 실행 순서
+########################################
+main() {
+  pre_check
+  enable_maintenance
+  deploy_backend
+  deploy_ai
+  deploy_frontend
+  disable_maintenance
+  health_check
+}
+
+main
 
 ```
 
 ### 3.9 롤백 스크립트 작성 - 슈도 코드
 
-```
-# =========================================
-# Big Bang 수작업 배포 - 롤백 수도 코드
-# =========================================
+```makefile
+#!/bin/bash
+set -e
 
-function rollback_backend():
-    print("백엔드 롤백")
-    backend.stop()
-    backend.restore_previous_jar()
-    backend.start()
-    print("백엔드 롤백 완료\n")
+########################################
+# 공통 설정
+########################################
+APP_ROOT=/srv/devths
+FRONT_DIR=$APP_ROOT/frontend
+BACK_DIR=$APP_ROOT/backend
+AI_DIR=$APP_ROOT/ai
 
-function rollback_ai_server():
-    print("AI 서버 롤백")
-    ai_server.stop()
-    ai_server.restore_previous_env()
-    ai_server.start()
-    print("AI 서버 롤백 완료\n")
+NGINX_CONF_DIR=/etc/nginx/conf.d
+SERVICE_CONF=service.conf
+MAINT_CONF=maintenance.conf
 
-function rollback_frontend():
-    print("프론트엔드 롤백")
-    restore_previous_build_files()
-    print("프론트엔드 롤백 완료\n")
+BACKUP_DIR=/srv/backup
 
-# ============================
-# 전체 배포 실행 순서
-# ============================
-function main_rollback():
-    rollback_backend()
-    rollback_ai_server()
-    rollback_frontend()
-    restart_services()
-    health_check()
+########################################
+# 점검 페이지 유지
+########################################
+enable_maintenance() {
+  echo "=== 점검 페이지 유지 ==="
+  ln -sf $NGINX_CONF_DIR/$MAINT_CONF $NGINX_CONF_DIR/default.conf
+  nginx -s reload
+}
 
-main_rollback()
+########################################
+# 백엔드 롤백
+########################################
+rollback_backend() {
+  echo "=== 백엔드 롤백 ==="
+  cd $BACK_DIR
+
+  LAST_JAR=$(ls -t $BACKUP_DIR/backend/app_*.jar | head -n 1)
+  pkill -f current.jar || true
+  cp $LAST_JAR current.jar
+
+  nohup java -jar current.jar > backend.log 2>&1 &
+}
+
+########################################
+# AI 서버 롤백
+########################################
+rollback_ai() {
+  echo "=== AI 서버 롤백 ==="
+  cd $AI_DIR
+
+  LAST_VENV=$(ls -t $BACKUP_DIR/ai/venv_*.tar.gz | head -n 1)
+  pkill -f uvicorn || true
+
+  rm -rf venv
+  tar xzf $LAST_VENV
+
+  source venv/bin/activate
+  nohup uvicorn main:app --host 0.0.0.0 --port 8000 > ai.log 2>&1 &
+}
+
+########################################
+# 프론트엔드 롤백
+########################################
+rollback_frontend() {
+  echo "=== 프론트엔드 롤백 ==="
+  cd $FRONT_DIR
+
+  LAST_DIST=$(ls -td $BACKUP_DIR/frontend/dist_* | head -n 1)
+  rm -rf dist
+  cp -r $LAST_DIST dist
+}
+
+########################################
+# 서비스 정상화
+########################################
+disable_maintenance() {
+  echo "=== 서비스 정상화 ==="
+  ln -sf $NGINX_CONF_DIR/$SERVICE_CONF $NGINX_CONF_DIR/default.conf
+  nginx -s reload
+}
+
+########################################
+# 헬스 체크
+########################################
+health_check() {
+  curl -f http://localhost:8080/health
+  curl -f http://localhost/
+  echo "✅ 롤백 완료"
+}
+
+########################################
+# 실행 순서
+########################################
+main() {
+  enable_maintenance
+  rollback_backend
+  rollback_ai
+  rollback_frontend
+  disable_maintenance
+  health_check
+}
+
+main
 
 ```
 
@@ -252,17 +388,22 @@ main_rollback()
 ## 🌐 5. 개발 관련 설계
 
 ### 5-1. 개발 환경 세팅
-#### GCP 선택 이유
-- **비용 절감**: GCP는 신규 사용자에게 $300(43만원) 크레딧을 제공하여, 예산이 제한된 초기 팀에 적합. 
-  - AWS의 초기 $100 크레딧보다 자원이 좋다고 판단
 
-#### VPC 및 서브넷 설계 원칙
+### GCP 선택 이유
+
+- **비용 절감**: GCP는 신규 사용자에게 $300(43만원) 크레딧을 제공하여, 예산이 제한된 초기 팀에 적합.
+    - AWS의 초기 $100 크레딧보다 자원이 좋다고 판단
+
+### VPC 및 서브넷 설계 원칙
+
 - 단일 인스턴스의 성격 상, 빠르게 배포가 가능한 퍼블릭 서브넷으로 구축
 
 <br>
 
 ### 5-2. 개발 환경 세팅
-#### Nginx 도입 배경 및 구성 방식
+
+### Nginx 도입 배경 및 구성 방식
+
 - Nginx Reverse Proxy 사용
 - 모든 외부 트래픽 HTTPS 제공
 - 스웨거 등 외부에서 접근해야되는 경우가 존재하기에 SSL 설정 진행
@@ -272,15 +413,16 @@ main_rollback()
 
 | 대상 서비스 | 서브도메인 | 포트 | 설명 |
 | --- | --- | --- | --- |
-| 프론트엔드 | www.devths.com | 80, 443 → 3000 | SSL 제공, 정적 파일 빌드 |
-| 백엔드 API | api.devths.com | 80, 443 → 8080 | SSL 제공, REST API 요청 처리 |
-| AI 서버 | ai.devths.com | 80, 443 → 8000 | SSL 제공, AI 모델 응답 처리용 API |
+| 프론트엔드 | [www.devths.com](http://www.devths.com/) | 80, 443 → 3000 | SSL 제공, 정적 파일 빌드 |
+| 백엔드 API | [api.devths.com](http://api.devths.com/) | 80, 443 → 8080 | SSL 제공, REST API 요청 처리 |
+| AI 서버 | [ai.devths.com](http://ai.devths.com/) | 80, 443 → 8000 | SSL 제공, AI 모델 응답 처리용 API |
 | DB (MySQL) | - | 3306 | 외부 비공개, 서버 내 서비스 간 접근만 허용 |
 
 <br>
 
 ### 5-4. 복구 및 장애 대응
-항목 | 목표 | 현실적 한계
--- | -- | --
-RTO (Recovery Time Objective) | 30분 이내 | Big Bang 수작업 배포 특성상, 배포 중 오류가 발생하면 수동 확인과 복구에 시간이 더 소요될 수 있음. 실제 장애 발생 시 30분 내 복구가 항상 보장되지는 않음
-RPO (Recovery Point Objective) | 최근 배포 시점 기준 (수동 백업 기준) | 수동 백업 시점 이후의 데이터는 복구 불가. 특히 DB 변경이 많거나 트랜잭션이 많으면 일부 데이터 손실 가능
+
+| 항목 | 목표 | 현실적 한계 |
+| --- | --- | --- |
+| RTO (Recovery Time Objective) | 30분 이내 | Big Bang 수작업 배포 특성상, 배포 중 오류가 발생하면 수동 확인과 복구에 시간이 더 소요될 수 있음. 실제 장애 발생 시 30분 내 복구가 항상 보장되지는 않음 |
+| RPO (Recovery Point Objective) | 최근 배포 시점 기준 (수동 백업 기준) | 수동 백업 시점 이후의 데이터는 복구 불가. 특히 DB 변경이 많거나 트랜잭션이 많으면 일부 데이터 손실 가능 |
