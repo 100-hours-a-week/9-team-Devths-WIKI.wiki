@@ -464,13 +464,42 @@ echo "롤백 완료! 현재 버전은 $(basename "$PREVIOUS_VERSION") 입니다.
 
 ### 5-1. 개발 환경 세팅
 
-### GCP 선택 이유
-
+### CLoud Provider 선정: GCP
+- 크레딧 시스템의 유연성
+    - AWS의 Burst 기능보다, GCP의 Dynamic-resource-management가 더욱 안정적 -> 단일 인스턴스인 빅뱅배포에 적합하다 판단.
+- 운영 안정성
+    - Live Migration 기술: GCP 는 호스트 머신 유지보수 시 실행중 인스턴스를 종료하지 않고 타 호스트로 이동시키는 기술을 사용. 서버 이중화가 되지 않은 초기 배포 인프라 환경에서 가용성을 보장. AWS의 경우 서버 재부팅
 - **비용 절감**: GCP는 신규 사용자에게 $300(43만원) 크레딧을 제공하여, 예산이 제한된 초기 팀에 적합.
     - AWS의 초기 $100 크레딧보다 자원이 좋다고 판단
 
-### VPC 및 서브넷 설계 원칙
+### 인스턴스 선정 : e2-medium
+- 인스턴스  스펙
+    - vCPU: 2 vCPU
+    - Memory: 4 GB
+    - Region: asia-northeast3 (Seoul)
+- 선정 근거
+    - spring Boot 기준 대략 :
+        - 스레드 1개당 Stack 512KB~1MB
+        - 톰캣 기본 maxThreads 200
+    - FastAPI(Uvicorn)도 :
+        - async라 해도 외부 API는 결국 await 대기
+    - 메모리 8GB는 :
+        - JVM + DB + OS 캐시 고려 시 **여유 없음**
+    - 16GB는:
+        - GC 안정성
+        - OS Page Cache
+        - MySQL Buffer Pool 확보 가능
 
+    - 우리서비스는 외부 API (3개) 사용이 많다.
+        - 네트워크 왕복 지연
+        - 예측 불가한 응답 시간
+        - 간헐적인 타임아웃
+    - 이 동안 서버 스레드/이벤트 루프는 **대기 상태지만 스레드를 점유**
+    - QPS가 낮아도 **`동시 대기 요청 수는 순간적으로 늘어날 수 있음`**
+
+QPS는 낮지만, 외부 API 대기로 인한 동시 대기 요청 수가 순간적으로 증가할 수 있다
+
+### VPC 및 서브넷 설계 원칙
 - 단일 인스턴스의 성격 상, 빠르게 배포가 가능한 퍼블릭 서브넷으로 구축
 
 <br>
