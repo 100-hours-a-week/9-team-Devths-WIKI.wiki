@@ -387,7 +387,7 @@
 
 ### ai_chat_rooms
 
-<img width="1105" height="273" alt="erd_ai_chat_rooms" src="https://github.com/user-attachments/assets/d6374285-759f-4142-9d42-5868ba167fbf" />
+<img width="1230" height="272" alt="erd_ai_chat_rooms" src="https://github.com/user-attachments/assets/854652fe-0302-4ca2-b040-5b0b0cc9ecf2" />
 
 `ai_chat_rooms` 테이블: AI 챗봇과의 채팅방 정보가 저장되는 테이블
 
@@ -402,8 +402,7 @@
     - `Index(user_id, is_deleted, updated_at DESC)` → 사용자의 삭제되지 않은 채팅방을 최신순으로 조회하는 쿼리를 최적화하는 용도의 인덱스
 - `room_uuid`: AI 서버 및 벡터 DB와 공유할 고유 키, `VARCHAR`, `NOT NULL`, `UNIQUE`
     - 임베딩 벡터의 메타데이터에 해당 키가 들어감
-- `title`: AI 요약으로 들어가는 채팅방 제목, `VARCHAR`, `NOT NULL`
-- `is_archived`: AI 채팅 보관 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
+- `title`: AI 요약으로 들어가는 채팅방 제목, `VARCHAR`, `NULL`, `DEFAULT NULL`
 - `created_at`: AI 채팅방 생성일, `DATETIME`, `NOT NULL`
 - `updated_at`: 마지막 채팅일자, `DATETIME`, `NOT NULL`
 - `is_deleted`: AI 채팅방 삭제여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
@@ -411,7 +410,7 @@
 
 ### ai_chat_messages
 
-<img width="1101" height="195" alt="erd_ai_chat_messages" src="https://github.com/user-attachments/assets/009413c7-08ed-4fef-9828-d79d71e4d7f9" />
+<img width="1018" height="206" alt="erd_ai_chat_messages" src="https://github.com/user-attachments/assets/8cbc9867-1820-4100-88ec-410991c78c13" />
 
 `ai_chat_messages` 테이블: 사용자가 챗봇과 나눈 메시지들이 저장되는 테이블
 
@@ -430,10 +429,11 @@
     - 매우 길어질 수 있는 AI 챗봇 답변의 특성을 고려하여 `LONGTEXT` 채택
 - `created_at`: 챗봇 메시지 생성일자, `DATETIME`, `NOT NULL`
 - `type`: 메시지의 종류, `VARCHAR`, `NOT NULL`
+- `metadata`: 챗봇 응답의 메타 데이터, `JSON`, `NULL`, `DEFAULT NULL`
 
 ### ai_chat_attachments
 
-<img width="815" height="252" alt="erd_ai_chat_attachments" src="https://github.com/user-attachments/assets/4ecb3530-7400-4647-a249-e73643b2b351" />
+<img width="859" height="308" alt="erd_ai_chat_attachments" src="https://github.com/user-attachments/assets/916ca7ff-fc6f-47fa-bbd5-3bcdcc9a5627" />
 
 `ai_chat_attachments` 테이블: AI 채팅에 사용자가 첨부한 파일들의 정보가 저장되는 테이블
 
@@ -444,35 +444,42 @@
 **컬럼**
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
-- `message_id`: `ai_chat_messages` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
+- `room_id`: `ai_chat_rooms` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
+    - `Index(room_id)` → 채팅방별 첨부파일 조회 성능 최적화용 인덱스
+- `message_id`: `ai_chat_messages` 테이블을 참조하는 외래키(FK), `BIGINT`, `NULL`, `DEFAULT NULL`
     - `Index(message_id)` → 메시지별 첨부파일 조회 성능 최적화용 인덱스
-- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NOT NULL`
-- `file_url`: 파일이 저장된 S3 경로, `VARCHAR`, `NOT NULL`
-- `type`: 파일의 확장자, `VARCHAR`, `NOT NULL`
+- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NULL`, `DEFAULT NULL`
+- `file_url`: 파일이 저장된 S3 경로, `VARCHAR`, `NULL`, `DEFAULT NULL`
+- `type`: 파일의 확장자, `VARCHAR`, `NULL`, `DEFAULT NULL`
+- `category`: 첨부 파일의 카테고리(이력서, 포트폴리오, 채팅 첨부 등등), `VARCHAR`, `NOT NULL`
+- `raw_text`: 입력 텍스트, `LONGTEXT`, `NULL`, `DEFAULT NULL`
 - `file_size`: 파일의 용량(Byte 단위), `BIGINT`, `NOT NULL`
 - `created_at`: 파일 첨부 시각, `DATETIME`, `NOT NULL`
 - `is_deleted`: 첨부파일 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
 - `deleted_at`: 첨부파일 삭제 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
 
-### ai_reports
+### ai_chat_interview
 
-<img width="586" height="95" alt="erd_ai_reports" src="https://github.com/user-attachments/assets/b4598749-ee43-480e-8048-083659326760" />
+<img width="716" height="207" alt="erd_ai_chat_interview" src="https://github.com/user-attachments/assets/4bed1fd2-c7f8-42cd-9041-5d196bd66385" />
 
-`ai_reports` 테이블: 사용자의 이력서/포트폴리오를 채용 공고 기반으로 분석한 결과 레포트 저장 테이블
+`ai_chat_interview` 테이블: AI의 모의 면접 세션에 관한 정보가 저장되는 테이블
 
 **연관 관계**
 
-`ai_chat_rooms` : `ai_reports` = 1 : 1 (식별 관계)
-
-- 분석 결과로 레포트를 생성하면서 동시에 채팅방이 생성됨(채팅방을 삭제하면 레포트도 삭제)
+`ai_chat_rooms` : `ai_chat_interview` = 1 : N
 
 **컬럼**
 
-- `room_id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
-    - `ai_chat_rooms` 테이블을 참조하는 외래키(FK)이기도 함
-- `report`: 사용자 이력서/포트폴리오 분석 결과 레포트, `JSON`, `NOT NULL`
-- `created_at`: 레포트 생성일자, `DATETIME`, `NOT NULL`
-    - 삭제 여부는 부모 엔티티인 `ai_chat_rooms`에 종속
+- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+- `room_id`: `ai_chat_rooms` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
+    - `Index(room_id)` → 채팅방별 면접 진행 여부 조회 성능 최적화용 인덱스
+- `interview_type`: 면접 종류(인성/기술), `VARCHAR`, `NOT NULL`
+- `current_question_count`: 현재까지 진행된 질문 수, `INT`, `NOT NULL`, `DEFAULT 0`
+- `status`: 면접 진행 상태(진행 중, 완료), `VARCHAR`, `NOT NULL`, `DEFAULT 'IN_PROGRESS'`
+- `total_feedback`: 종합 피드백, `LONGTEXT`, `NULL`, `DEFAULT NULL`
+- `score`: 점수, `INT`, `NULL`, `DEFAULT NULL`
+- `created_at`: 면접 시행 일자, `DATETIME`, `NOT NULL`
+- `updated_at`: 면접 진행 상태 변경 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
 
 ## 알림
 
