@@ -1,3 +1,6 @@
+## ERDCloud
+👉 [ERDCloud 링크](https://www.erdcloud.com/d/NyT4nhhqhXwbhRFQP)
+
 ## 공통 사항
 
 - 테이블명 및 컬럼명: snake_case, 영문 소문자
