@@ -122,7 +122,7 @@ deploy | 배포 관련 변경
 
 ### 1단계: ERD 설계
 > **Why:** 데이터 무결성을 보장하고, 향후 비즈니스 확장에 유연하게 대응하기 위한 데이터 모델링입니다. <br>
-> * [👉 **[상세] ERD 설계 및 테이블 정의서 링크**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Devths-ERD)
+> * [👉 **[상세] ERD 설계 및 테이블 정의서 링크**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/ERD)
 
 * **ERD 다이어그램:** [👉 **ERDCloud 링크**](https://www.erdcloud.com/d/NyT4nhhqhXwbhRFQP)
 * **핵심 전략:** 정규화/반정규화 트레이드오프 고려, 인덱스 최적화
