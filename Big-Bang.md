@@ -174,24 +174,26 @@ echo "set \$service_url http://127.0.0.1:8080;" > /home/ubuntu/nginx/backend_url
 #!/bin/bash
 
 # ==============================================================================
-# [Devths] 무중단 배포 스크립트 (Zero-Downtime Deployment)
-# 아키텍처: Spring Boot (Blue/Green) + Next.js (Reload) + FastAPI (Reload)
-# 작성일: 2026-01-07
+# [Devths] 무중단 배포 스크립트 (Rollback 기능 포함)
+# 아키텍처: Spring Boot (Blue/Green) + Next.js + FastAPI
+# 수정일: 2026-01-07
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 0. 환경 변수 설정 (사용자 환경에 맞게 수정 필요)
+# 0. 환경 변수 설정
 # ------------------------------------------------------------------------------
-PROJECT_ROOT="/home/ubuntu/devths"      # 프로젝트 루트 경로
-BACKEND_DIR="$PROJECT_ROOT/backend"       # Spring Boot 경로
-FRONTEND_DIR="$PROJECT_ROOT/frontend"     # Next.js 경로
-AI_DIR="$PROJECT_ROOT/ai"                 # FastAPI 경로
+PROJECT_ROOT="/home/ubuntu/devths"
+BACKEND_DIR="$PROJECT_ROOT/backend"
+FRONTEND_DIR="$PROJECT_ROOT/frontend"
+AI_DIR="$PROJECT_ROOT/ai"
 
-NGINX_INC="/home/ubuntu/nginx/backend_url.inc" # Nginx 포트 설정 파일 경로
+NGINX_INC="/home/ubuntu/nginx/backend_url.inc"
 
-# ------------------------------------------------------------------------------
-# 유틸리티 함수 (로그 출력용)
-# ------------------------------------------------------------------------------
+# 백업을 저장할 임시 디렉토리
+BACKUP_DIR="/home/ubuntu/deployment_backups/$(date +%Y%m%d_%H%M%S)"
+mkdir -p $BACKUP_DIR
+
+# 로그 색상 설정
 TXT_GREEN='\033[0;32m'
 TXT_RED='\033[0;31m'
 TXT_YELLOW='\033[1;33m'
@@ -201,29 +203,93 @@ function log_info() { echo -e "${TXT_GREEN}[INFO] $1${TXT_RESET}"; }
 function log_warn() { echo -e "${TXT_YELLOW}[WARN] $1${TXT_RESET}"; }
 function log_err()  { echo -e "${TXT_RED}[ERROR] $1${TXT_RESET}"; }
 
-# 에러 발생 시 스크립트 중단
+# ------------------------------------------------------------------------------
+# [핵심] 롤백(Rollback) 함수 정의
+# 에러 발생 시(trap) 이 함수가 호출됨
+# ------------------------------------------------------------------------------
+function rollback() {
+  log_err "배포 중 오류가 발생했습니다! 롤백을 시작합니다..."
+  
+  # 1. 롤백 중 에러가 나도 멈추지 않도록 설정 변경
+  set +e
+
+  # 2. 소스코드 롤백 (Git)
+  if [ -n "$PREV_COMMIT_SHA" ]; then
+    log_warn "git reset --hard $PREV_COMMIT_SHA 실행 중..."
+    cd $PROJECT_ROOT
+    git reset --hard $PREV_COMMIT_SHA
+  fi
+
+  # 3. 백엔드 아티팩트(JAR) 복구
+  if [ -f "$BACKUP_DIR/app.jar" ]; then
+    log_warn "이전 app.jar 복구 중..."
+    cp "$BACKUP_DIR/app.jar" "$BACKEND_DIR/build/libs/app.jar"
+  fi
+
+  # 4. 프론트엔드 빌드(.next) 복구
+  if [ -d "$BACKUP_DIR/.next" ]; then
+    log_warn "이전 .next 폴더 복구 중..."
+    rm -rf "$FRONTEND_DIR/.next"
+    cp -r "$BACKUP_DIR/.next" "$FRONTEND_DIR/.next"
+  fi
+
+  # 5. Nginx 설정 원복 (포트가 변경되었다면)
+  # CURRENT_PORT는 배포 시작 전의 포트임
+  if [ -n "$CURRENT_PORT" ]; then
+    log_warn "Nginx 설정을 이전 포트($CURRENT_PORT)로 되돌립니다..."
+    echo "set \$service_url http://127.0.0.1:$CURRENT_PORT;" > $NGINX_INC
+    sudo nginx -s reload
+  fi
+
+  # 6. 새로 떴던 프로세스(NEW_PID)가 있다면 사살
+  if [ -n "$NEW_PID" ]; then
+    log_warn "실패한 신규 프로세스(PID: $NEW_PID) 종료 중..."
+    kill -9 $NEW_PID 2>/dev/null
+  fi
+
+  # 7. 서비스 재시작 (복구된 파일 기반)
+  log_warn "이전 버전으로 서비스 재시작..."
+  cd $FRONTEND_DIR && pm2 reload frontend
+  sudo systemctl reload ai-worker
+  
+  # 기존 백엔드는 종료되지 않았으므로(Blue/Green의 장점) 
+  # 포트만 안 바뀌었다면 그대로 살아있음.
+
+  log_err "롤백이 완료되었습니다. 로그를 확인해주세요."
+  exit 1
+}
+
+# 스크립트 실행 중 에러(ERR) 발생 시 rollback 함수 호출
+trap 'rollback' ERR
 set -e
 
 # ==============================================================================
-# [Step 1] 사전 점검 (Pre-flight Check)
+# [Step 1] 사전 점검 및 상태 백업 (Backup)
 # ==============================================================================
-log_info "[Step 1] 배포 사전 점검을 시작합니다."
+log_info "[Step 1] 현재 상태 백업 및 사전 점검..."
 
-# 1. 디스크 공간 확인 (2GB 이상 여유 확인 권장)
-DISK_AVAIL=$(df / | awk 'NR==2{print $4}')
-log_info "디스크 여유 공간 확인 완료"
+# 1. 현재 Git 커밋 해시 저장 (롤백용)
+cd $PROJECT_ROOT
+PREV_COMMIT_SHA=$(git rev-parse HEAD)
+log_info "현재 커밋 해시 저장: $PREV_COMMIT_SHA"
 
-# 2. 스왑 메모리 확인 (필수)
-SWAP_TOTAL=$(free -m | grep Swap | awk '{print $2}')
-if [ "$SWAP_TOTAL" -eq 0 ]; then
-  log_err "스왑(Swap) 메모리가 없습니다! 빌드 시 서버가 다운될 수 있습니다."
-  exit 1
+# 2. 현재 실행 중인 아티팩트 백업
+# (빌드 실패나 런타임 에러 시 되돌리기 위함)
+log_info "현재 빌드 파일들을 백업합니다... ($BACKUP_DIR)"
+
+# Backend Jar 백업
+if [ -f "$BACKEND_DIR/build/libs/app.jar" ]; then
+  cp "$BACKEND_DIR/build/libs/app.jar" "$BACKUP_DIR/app.jar"
 fi
-log_info "스왑 메모리 확인됨 (${SWAP_TOTAL}MB)"
 
-# 3. Nginx 문법 검사
-sudo nginx -t
-log_info "Nginx 설정 문법 정상"
+# Frontend Build 백업
+if [ -d "$FRONTEND_DIR/.next" ]; then
+  cp -r "$FRONTEND_DIR/.next" "$BACKUP_DIR/.next"
+fi
+
+# 3. 현재 포트 확인 (Blue/Green 판단용)
+CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' $NGINX_INC) || CURRENT_PORT="8080"
+log_info "현재 활성 포트: $CURRENT_PORT"
 
 # ==============================================================================
 # [Step 2] 코드 최신화 (Git Pull)
@@ -235,44 +301,34 @@ git pull origin main
 # ==============================================================================
 # [Step 3] 백엔드 빌드 (Spring Boot)
 # ==============================================================================
-log_info "[Step 3] 백엔드 빌드 시작 (Spring Boot)..."
+log_info "[Step 3] 백엔드 빌드 시작..."
 cd $BACKEND_DIR
 chmod +x gradlew
-# -x test: 배포 속도를 위해 테스트 건너뛰기(배포 전 실행)
 ./gradlew clean build -x test
-log_info "백엔드 빌드 완료 (build/libs/app.jar)"
 
 # ==============================================================================
 # [Step 4] 프론트엔드 빌드 (Next.js)
 # ==============================================================================
-log_info "[Step 4] 프론트엔드 빌드 시작 (Next.js)..."
+log_info "[Step 4] 프론트엔드 빌드 시작..."
 cd $FRONTEND_DIR
-npm install --production=false # 빌드 도구 설치를 위해 production=false
+npm install --production=false
 npm run build
-log_info "프론트엔드 빌드 완료"
 
 # ==============================================================================
 # [Step 5] AI 서버 준비 (FastAPI)
 # ==============================================================================
-log_info "[Step 5] AI 서버 의존성 설치 (FastAPI)..."
+log_info "[Step 5] AI 서버 패키지 설치..."
 cd $AI_DIR
-if [ ! -d "venv" ]; then
-    python3 -m venv venv
-fi
+if [ ! -d "venv" ]; then python3 -m venv venv; fi
 source venv/bin/activate
 pip install -r requirements.txt
-log_info "AI 서버 패키지 설치 완료"
 
 # ==============================================================================
 # [Step 6] 백엔드 무중단 배포 (Blue/Green)
 # ==============================================================================
 log_info "[Step 6] 백엔드 포트 스위칭 시작..."
 
-# 1. 현재 구동 중인 포트 확인
-CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' $NGINX_INC)
-log_info "🔍 현재 활성화된 포트: $CURRENT_PORT"
-
-# 2. 새로운 포트 결정 (Toggle)
+# 1. 새로운 포트 결정
 if [ "$CURRENT_PORT" == "8080" ]; then
   NEW_PORT=8081
 else
@@ -280,14 +336,12 @@ else
 fi
 log_info "새로 띄울 포트: $NEW_PORT"
 
-# 3. 새 포트에 혹시 떠있는 프로세스가 있다면 종료 (좀비 프로세스 정리)
+# 2. 포트 정리
 TARGET_PID=$(lsof -ti :$NEW_PORT || true)
-if [ -n "$TARGET_PID" ]; then
-  kill -9 $TARGET_PID
-fi
+if [ -n "$TARGET_PID" ]; then kill -9 $TARGET_PID; fi
 
-# 4. 새 서버 실행 (nohup)
-# 메모리 제한 옵션 필수 포함
+# 3. 새 서버 실행
+# nohup 실행 시 set -e 때문에 종료되지 않도록 주의 필요하나, 백그라운드(&)는 영향 적음
 nohup java -Xms2048m -Xmx2048m \
   -Dserver.port=$NEW_PORT \
   -Dserver.tomcat.threads.max=150 \
@@ -296,168 +350,95 @@ nohup java -Xms2048m -Xmx2048m \
 NEW_PID=$!
 log_info "새 서버($NEW_PORT) 부팅 중... (PID: $NEW_PID)"
 
-# 5. 헬스 체크 (최대 60초 대기)
+# 4. 헬스 체크
 log_info "헬스 체크 진행 중..."
+HEALTH_SUCCESS=false
 for i in {1..12}; do
   sleep 5
   RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$NEW_PORT/health)
   
   if [ "$RESPONSE" == "200" ]; then
     log_info "헬스 체크 통과 (HTTP 200)"
+    HEALTH_SUCCESS=true
     break
   fi
-  
   log_warn "대기 중... ($i/12)"
 done
 
-if [ "$RESPONSE" != "200" ]; then
-  log_err "[Critical] 새 서버가 응답하지 않습니다. 배포를 중단하고 롤백합니다."
-  kill -9 $NEW_PID
-  exit 1
+if [ "$HEALTH_SUCCESS" = false ]; then
+  log_err "새 서버 헬스 체크 실패. 롤백을 트리거합니다."
+  # 여기서 false를 반환하여 trap이 걸리게 함
+  false
 fi
 
-# 6. Nginx 트래픽 전환 (Switching)
+# 5. Nginx 트래픽 전환
 echo "set \$service_url http://127.0.0.1:$NEW_PORT;" > $NGINX_INC
 sudo nginx -s reload
 log_info "Nginx 트래픽 전환 완료 ($CURRENT_PORT -> $NEW_PORT)"
 
 # ==============================================================================
-# [Step 7] 프론트/AI 재시작 (Reload)
+# [Step 7] 프론트/AI 재시작
 # ==============================================================================
 log_info "[Step 7] 프론트엔드 및 AI 서버 반영..."
-
-# Next.js Reload
 cd $FRONTEND_DIR
 pm2 reload frontend || pm2 start npm --name "frontend" -- start
-
-# FastAPI Reload
 sudo systemctl reload ai-worker
 
-log_info "프론트엔드/AI 리로드 완료"
-
 # ==============================================================================
-# [Step 8] 리소스 정리 (Cleanup)
+# [Step 8] 리소스 정리
 # ==============================================================================
 log_info "[Step 8] 구버전 서버 정리..."
-
-# 구버전 포트 프로세스 종료
 OLD_PID=$(lsof -ti :$CURRENT_PORT || true)
 if [ -n "$OLD_PID" ]; then
   kill -15 $OLD_PID
-  log_info "🗑️ 구버전 서버($CURRENT_PORT) 종료 완료."
+  log_info "구버전 서버($CURRENT_PORT) 종료 완료."
 fi
 
-# 메모리 확보를 위한 Gradle 데몬 정리
-cd $BACKEND_DIR
-./gradlew --stop
-
-log_info "[Success] 모든 배포 과정이 성공적으로 완료되었습니다!"
+# 성공 시 백업 파일 삭제 (공간 확보)
+rm -rf $BACKUP_DIR
+log_info "[Success] 배포 성공! 백업 파일을 정리했습니다."
 ```
 
-### 3-10 롤백 스크립트 작성 - 슈도 코드
 
-```makefile
+### 3-10 롤백 스크립트 작성
+> 배포 시, 이전 버전을 백업해두었다가, 롤백에 사용할 수 있도록 함
+
+```bash
 #!/bin/bash
-set -e
 
-########################################
-# 공통 설정
-########################################
-APP_ROOT=/srv/devths
-FRONT_DIR=$APP_ROOT/frontend
-BACK_DIR=$APP_ROOT/backend
-AI_DIR=$APP_ROOT/ai
+# ==========================================
+# 설정 변수
+# ==========================================
+APP_NAME="my-web-service"
+BASE_DIR="/home/user/app"
+RELEASES_DIR="$BASE_DIR/releases"
+LINK_PATH="$BASE_DIR/current"
+# ==========================================
 
-NGINX_CONF_DIR=/etc/nginx/conf.d
-SERVICE_CONF=service.conf
-MAINT_CONF=maintenance.conf
+# 1. 현재 연결된 버전 확인 (readlink)
+CURRENT_VERSION=$(readlink -f "$LINK_PATH")
+echo "현재 배포된 버전: $(basename "$CURRENT_VERSION")"
 
-BACKUP_DIR=/srv/backup
+# 2. 이전 버전 찾기 (현재 버전을 제외한 가장 최신 버전)
+# (grep -v: 현재 버전 제외, head -n 1: 그 다음 최신)
+PREVIOUS_VERSION=$(ls -td "$RELEASES_DIR"/*/ | grep -v "$CURRENT_VERSION" | head -n 1)
 
-########################################
-# 점검 페이지 유지
-########################################
-enable_maintenance() {
-  echo "=== 점검 페이지 유지 ==="
-  ln -sf $NGINX_CONF_DIR/$MAINT_CONF $NGINX_CONF_DIR/default.conf
-  nginx -s reload
-}
+if [ -z "$PREVIOUS_VERSION" ]; then
+    echo "[Error] 돌아갈 이전 버전을 찾을 수 없습니다."
+    exit 1
+fi
 
-########################################
-# 백엔드 롤백
-########################################
-rollback_backend() {
-  echo "=== 백엔드 롤백 ==="
-  cd $BACK_DIR
+echo "롤백 타겟 버전: $(basename "$PREVIOUS_VERSION")"
 
-  LAST_JAR=$(ls -t $BACKUP_DIR/backend/app_*.jar | head -n 1)
-  pkill -f current.jar || true
-  cp $LAST_JAR current.jar
+# 3. 심볼릭 링크 교체 (핵심: -nfs 옵션으로 원자적 교체)
+echo "SWITCHING symlink..."
+ln -nfs "$PREVIOUS_VERSION" "$LINK_PATH"
 
-  nohup java -jar current.jar > backend.log 2>&1 &
-}
+# 4. 서비스 재시작
+echo "RESTARTING service..."
+sudo systemctl restart $APP_NAME
 
-########################################
-# AI 서버 롤백
-########################################
-rollback_ai() {
-  echo "=== AI 서버 롤백 ==="
-  cd $AI_DIR
-
-  LAST_VENV=$(ls -t $BACKUP_DIR/ai/venv_*.tar.gz | head -n 1)
-  pkill -f uvicorn || true
-
-  rm -rf venv
-  tar xzf $LAST_VENV
-
-  source venv/bin/activate
-  nohup uvicorn main:app --host 0.0.0.0 --port 8000 > ai.log 2>&1 &
-}
-
-########################################
-# 프론트엔드 롤백
-########################################
-rollback_frontend() {
-  echo "=== 프론트엔드 롤백 ==="
-  cd $FRONT_DIR
-
-  LAST_DIST=$(ls -td $BACKUP_DIR/frontend/dist_* | head -n 1)
-  rm -rf dist
-  cp -r $LAST_DIST dist
-}
-
-########################################
-# 서비스 정상화
-########################################
-disable_maintenance() {
-  echo "=== 서비스 정상화 ==="
-  ln -sf $NGINX_CONF_DIR/$SERVICE_CONF $NGINX_CONF_DIR/default.conf
-  nginx -s reload
-}
-
-########################################
-# 헬스 체크
-########################################
-health_check() {
-  curl -f http://localhost:8080/health
-  curl -f http://localhost/
-  echo "✅ 롤백 완료"
-}
-
-########################################
-# 실행 순서
-########################################
-main() {
-  enable_maintenance
-  rollback_backend
-  rollback_ai
-  rollback_frontend
-  disable_maintenance
-  health_check
-}
-
-main
-
+echo "롤백 완료! 현재 버전은 $(basename "$PREVIOUS_VERSION") 입니다."
 ```
 
 <br>
