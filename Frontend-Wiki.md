@@ -118,7 +118,7 @@
 
 ### 1단계: 기술 스택 선정
 > **Why:** "익숙해서"가 아닌, **"우리 서비스의 UX/성능 요구사항에 가장 적합한 기술"**을 선정하고 그 이유를 정리합니다.
-> * [👉 **[상세] 기술 스택 선정 보고서 보러가기**](https://www.notion.so/2de0edd3f544807eac11feb32767fcfc?source=copy_link)
+> * [👉 **[상세] 기술 스택 선정 보고서 보러가기**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%F0%9F%8E%A8-%ED%94%84%EB%A1%A0%ED%8A%B8%EC%97%94%EB%93%9C-%EA%B8%B0%EC%88%A0-%EC%8A%A4%ED%83%9D-%EC%84%A4%EA%B3%84)
 
 | 구분 | 선정 기술 | 선정 이유 및 대안 비교 (Trade-off) |
 |------|-------------|-------------|
