@@ -12,7 +12,10 @@
 <br>
 
 **2. 적은 이용자 수에 따른 인스턴스 절약**
-- 일 평균 활성 사용자 수(DAU) 약 5명 수준
+- 월 평균 활성 사용자 수(MAU) 약 200명 수준 (KTB 내부 약 150 + 디스콰이엇 유입 약 50)
+    - 디스콰이엇 최근 프로젝트 클릭 수 기반 도출. (링크 기준 7일간 노출 30~50, 인기글 기준 약 250건 클릭)
+- 일 평균 활성 사용자 수(DAU) 약 40명 수준 (SaaS 기준 DAU/MAU 비율 Median 13%, Community 기준 Median 20%, 따라서 20%로 설정 [근거] Mixpanel 2021 Product Benchmarks Report)
+- 최대 동시접속자 피크타임 부하 : 3명
 - 일일 배포 빈도 1회 이하
 - 단일 인스턴스 장애 시 영향 범위가 제한적
 
@@ -21,8 +24,7 @@
 ---
 
 ## 📂 2. 배포 아키텍처 다이어그램 (V1 기준)
-<img width="983" height="873" alt="image" src="https://github.com/user-attachments/assets/eccfa163-9a00-4e7c-b056-58e7f9222319" />
-
+<img width="983" height="873" alt="image" src="https://github.com/user-attachments/assets/83568062-f5e2-4523-b7fe-a89293683239" />
 - GCP의 Compute Engine 인스턴스 하나
 - 하나의 서버 내에서 프론트엔드, 백엔드, AI 서버, DB 동시 운영
 - Nginx를 통한 서브도메인 기반 라우팅
