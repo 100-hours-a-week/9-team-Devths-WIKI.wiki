@@ -28,8 +28,11 @@
 - 유저 활성화 지표(DAU / MAU ): 20% (근거: Mixpanel & Andrew Chen (a16z) 벤치마크)
 - 평균 체류시간: 약 5~10분 (근거: SimilarWeb Wanted 기준 데이터 참조)
 - 데이터 용량(근거: [HTML 아카이브 통계](https://httparchive.org/reports/page-weight?start=2020_01_01&end=latest&view=list) )
-    - 텍스트: 1KB 미만
-    - 이미지: 2MB
+<img width="1400" height="225" alt="image" src="https://github.com/user-attachments/assets/c5596da6-f6ee-4445-a1db-a2c6875c357f" />
+
+```
+- 텍스트: 1KB 미만
+- 이미지: 2MB
 - 1인당 일일 페이지 조회 수: 약 5회 (평균 체류시간 10분 기준)
     - 앱 실행 및 알림 확인: 1분(2PV)
     - AI 요약 분석 확인: 3분 (1PV)
@@ -52,6 +55,8 @@
     - 분당 평균 접속자: 2000분 / 1440분(하루) = 1.39
     - 최대 동시 접속자: 1.39 * 2.0 = 2.78…명
     - 약 3명
+```
+
 <br>
 
 ---
