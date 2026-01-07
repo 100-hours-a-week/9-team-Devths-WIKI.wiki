@@ -460,7 +460,7 @@
 
 ### ai_chat_interview
 
-<img width="716" height="207" alt="erd_ai_chat_interview" src="https://github.com/user-attachments/assets/4bed1fd2-c7f8-42cd-9041-5d196bd66385" />
+<img width="863" height="204" alt="erd_ai_chat_interview" src="https://github.com/user-attachments/assets/d7c2c467-2b63-420f-9a12-de1924b12811" />
 
 `ai_chat_interview` 테이블: AI의 모의 면접 세션에 관한 정보가 저장되는 테이블
 
@@ -476,8 +476,6 @@
 - `interview_type`: 면접 종류(인성/기술), `VARCHAR`, `NOT NULL`
 - `current_question_count`: 현재까지 진행된 질문 수, `INT`, `NOT NULL`, `DEFAULT 0`
 - `status`: 면접 진행 상태(진행 중, 완료), `VARCHAR`, `NOT NULL`, `DEFAULT 'IN_PROGRESS'`
-- `total_feedback`: 종합 피드백, `LONGTEXT`, `NULL`, `DEFAULT NULL`
-- `score`: 점수, `INT`, `NULL`, `DEFAULT NULL`
 - `created_at`: 면접 시행 일자, `DATETIME`, `NOT NULL`
 - `updated_at`: 면접 진행 상태 변경 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
 
