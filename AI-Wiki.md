@@ -93,7 +93,7 @@
 ## 3. 서비스 시나리오
 > **AI 기능의 사용자 흐름을 정의합니다.**
 
-👉 **[서비스 시나리오 상세 보기](서비스-시나리오)**
+👉 **[서비스 시나리오 상세 보기](AI_Service_시나리오)**
 
 ### 주요 AI 기능 요약
 
@@ -177,7 +177,7 @@
 ## 6. 모델 API 설계
 > **Why:** 표준화된 인터페이스를 통해 Backend와의 통합을 단순화합니다.
 
-👉 **[AI Server API 명세서 보기](AI-Server-API-명세서)**
+👉 **[AI Server API 명세서 보기](AI_API_명세)**
 
 ### AI Server API (FastAPI) - 총 8개
 
@@ -205,7 +205,7 @@
 ## 7. Sequence Diagram
 > **Why:** Backend↔AI Server 간의 API 호출 흐름을 시각적으로 표현합니다.
 
-👉 **[Sequence Diagram 상세 보기](AI-API-흐름도)**
+👉 **[Sequence Diagram 상세 보기](AI_API_흐름도)**
 
 ### 주요 흐름도
 
@@ -224,7 +224,7 @@
 ## 8. API 명세
 > **AI Server(FastAPI)에서 제공하는 API 상세 명세입니다.**
 
-👉 **[AI Server API 명세서 상세 보기](AI-Server-API-명세서)**
+👉 **[AI Server API 명세서 상세 보기](AI_API_명세)**
 
 ### API 요약
 
@@ -257,7 +257,7 @@
 ## 10. 기술 의사결정 기록 (ADR)
 > **Architecture Decision Records - 프로젝트에서 기술 선택의 근거를 기록합니다.**
 
-👉 **[기술 의사결정 기록 상세 보기](기술-의사결정-ADR)**
+👉 **[기술 의사결정 기록 상세 보기](AI_의사결정_ADR)**
 
 ### ADR 목록
 
