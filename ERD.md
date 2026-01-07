@@ -312,15 +312,15 @@
     - 추후 태그 기능 고도화 시 정규화를 통한 확장 가능
     - `Index(tag_name)` → 원하는 태그의 글만 조회하는 쿼리 최적화용 인덱스
 
-### post_files
+### post_attachments
 
-<img width="851" height="188" alt="erd_post_files" src="https://github.com/user-attachments/assets/d4ad97a3-080b-4984-9049-ae4b27c2276d" />
+<img width="612" height="134" alt="erd_post_attachments" src="https://github.com/user-attachments/assets/2a77bf09-b9f2-4690-89d8-7268b3ecb0d4" />
 
-`post_files` 테이블: 게시글에 첨부된 파일 정보가 저장되는 테이블
+`post_attachments` 테이블: 게시글에 첨부된 파일 정보가 저장되는 테이블
 
 **연관 관계**
 
-`posts` : `post_files` = 1 : N
+`posts` : `post_attachments` = 1 : N
 
 **컬럼**
 
@@ -430,6 +430,49 @@
     - 매우 길어질 수 있는 AI 챗봇 답변의 특성을 고려하여 `LONGTEXT` 채택
 - `created_at`: 챗봇 메시지 생성일자, `DATETIME`, `NOT NULL`
 - `type`: 메시지의 종류, `VARCHAR`, `NOT NULL`
+
+### ai_chat_attachments
+
+<img width="714" height="218" alt="erd_ai_chat_attachments" src="https://github.com/user-attachments/assets/bb6f403e-bc6e-43f2-b388-cd418173d896" />
+
+`ai_chat_attachments` 테이블: AI 채팅에 사용자가 첨부한 파일들의 정보가 저장되는 테이블
+
+**연관 관계**
+
+`ai_chat_messages` : `ai_chat_attachments` = 1 : N
+
+**컬럼**
+
+- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+- `message_id`: `ai_chat_messages` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
+    - `Index(message_id)` → 메시지별 첨부파일 조회 성능 최적화용 인덱스
+- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NOT NULL`
+- `file_url`: 파일이 저장된 S3 경로, `VARCHAR`, `NOT NULL`
+- `type`: 파일의 확장자, `VARCHAR`, `NOT NULL`
+- `file_size`: 파일의 용량(Byte 단위), `BIGINT`, `NOT NULL`
+- `created_at`: 파일 첨부 시각, `DATETIME`, `NOT NULL`
+- `is_deleted`: 첨부파일 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
+- `deleted_at`: 첨부파일 삭제 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
+
+### ai_reports
+
+<img width="586" height="95" alt="erd_ai_reports" src="https://github.com/user-attachments/assets/b4598749-ee43-480e-8048-083659326760" />
+
+`ai_reports` 테이블: 사용자의 이력서/포트폴리오를 채용 공고 기반으로 분석한 결과 레포트 저장 테이블
+
+**연관 관계**
+
+`ai_chat_rooms` : `ai_reports` = 1 : 1 (식별 관계)
+
+- 분석 결과로 레포트를 생성하면서 동시에 채팅방이 생성됨(채팅방을 삭제하면 레포트도 삭제)
+
+**컬럼**
+
+- `room_id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+    - `ai_chat_rooms` 테이블을 참조하는 외래키(FK)이기도 함
+- `report`: 사용자 이력서/포트폴리오 분석 결과 레포트, `JSON`, `NOT NULL`
+- `created_at`: 레포트 생성일자, `DATETIME`, `NOT NULL`
+    - 삭제 여부는 부모 엔티티인 `ai_chat_rooms`에 종속
 
 ## 알림
 
@@ -566,6 +609,27 @@
 - `created_at`: 메시지 전송 시각, `DATETIME`, `NOT NULL`
 - `is_deleted`: 메시지 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
 - `deleted_at`: 메시지 삭제 시각, `DATETIME`, `NULL`, `DEFAULT NULL`
+
+### chat_attachments
+
+<img width="691" height="218" alt="erd_chat_attachments" src="https://github.com/user-attachments/assets/1480e274-799c-45dd-a5cf-2006aa459482" />
+
+**연관 관계**
+
+`chat_messages` : `chat_attachments` = 1 : N
+
+**컬럼**
+
+- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+- `message_id`: `chat_messages` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
+    - `Index(message_id)` → 메시지별 첨부파일 조회 성능 최적화용 인덱스
+- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NOT NULL`
+- `file_url`: 파일이 저장된 S3 경로, `VARCHAR`, `NOT NULL`
+- `type`: 파일의 유형, `VARCHAR`, `NOT NULL`
+- `file_size`: 파일의 용량(Byte 단위), `BIGINT`, `NOT NULL`
+- `created_at`: 파일 첨부 시각, `DATETIME`, `NOT NULL`
+- `is_deleted`: 첨부파일 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
+- `deleted_at`: 첨부파일 삭제 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
 
 ### chat_search_history
 
