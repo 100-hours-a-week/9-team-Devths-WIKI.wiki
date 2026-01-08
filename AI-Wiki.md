@@ -93,7 +93,7 @@
 ## 3. 서비스 시나리오
 > **AI 기능의 사용자 흐름을 정의합니다.**
 
-👉 **[서비스 시나리오 상세 보기](AI_Service_시나리오)**
+👉 **[서비스 시나리오 상세 보기](서비스%20시나리오%20+%20skill.md)**
 
 ### 주요 AI 기능 요약
 
@@ -177,9 +177,9 @@
 ## 6. 모델 API 설계
 > **Why:** 표준화된 인터페이스를 통해 Backend와의 통합을 단순화합니다.
 
-👉 **[AI Server API 명세서 보기](AI_API_명세)**
+👉 **[AI Server API 명세서 보기](API_명세.md)**
 
-### AI Server API (FastAPI) - 총 8개
+### AI Server API (FastAPI) - 총 9개
 
 | # | Endpoint | 메서드 | 설명 | 처리방식 |
 |---|----------|-------|------|----------|
@@ -187,10 +187,11 @@
 | 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 | ⚡ 동기 |
 | 3 | `/ai/analyze` | POST | 채용공고/이력서 분석 + 매칭도 | 📡 스트리밍 |
 | 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 | ⚡ 동기 |
-| 5 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
-| 6 | `/ai/chat` | POST | 대화 + 에이전트 | 📡 스트리밍 |
-| 7 | `/ai/calendar/parse` | POST | 일정 파싱 | ⚡ 동기 |
-| 8 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 | ⚡ 동기 |
+| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
+| 7 | `/ai/chat` | POST | 대화 + 에이전트 | 📡 스트리밍 |
+| 8 | `/ai/calendar/parse` | POST | 일정 파싱 | ⚡ 동기 |
+| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
 
 ### 처리방식 설명
 
@@ -205,7 +206,7 @@
 ## 7. Sequence Diagram
 > **Why:** Backend↔AI Server 간의 API 호출 흐름을 시각적으로 표현합니다.
 
-👉 **[Sequence Diagram 상세 보기](AI_API_흐름도)**
+👉 **[Sequence Diagram 상세 보기](AI_API_흐름도.md)**
 
 ### 주요 흐름도
 
@@ -214,17 +215,17 @@
 | 이력서/포트폴리오 업로드 | 1, 2 | OCR → 임베딩 |
 | 채용공고 업로드 | 1, 2 | OCR → 임베딩 |
 | 분석 + 매칭도 | 3 | RAG + LLM 분석 |
-| 모의면접 | 4, 5 | 질문 생성 → 평가 |
-| 대화 + 에이전트 | 6 | RAG + Tool Calling |
-| 캘린더 파싱 | 7 | 채용공고에서 일정 추출 |
-| 게시판 마스킹 | 8 | 개인정보 자동 마스킹 |
+| 모의면접 | 4, 5, 6 | 질문 생성 → Q&A 저장 → 평가 |
+| 대화 + 에이전트 | 7 | RAG + Tool Calling |
+| 캘린더 파싱 | 8 | 채용공고에서 일정 추출 |
+| 게시판 마스킹 | 9 | 개인정보 자동 마스킹 |
 
 <br />
 
 ## 8. API 명세
 > **AI Server(FastAPI)에서 제공하는 API 상세 명세입니다.**
 
-👉 **[AI Server API 명세서 상세 보기](AI_API_명세)**
+👉 **[AI Server API 명세서 상세 보기](API_명세.md)**
 
 ### API 요약
 
@@ -234,10 +235,11 @@
 | 2 | `/ai/file/embed` | 파일 임베딩 저장 | ⚡ 동기 |
 | 3 | `/ai/analyze` | 분석 + 매칭도 | 📡 스트리밍 |
 | 4 | `/ai/interview/question` | 면접 질문/꼬리질문 생성 | ⚡ 동기 |
-| 5 | `/ai/interview/report` | 면접 평가 및 피드백 | 📡 스트리밍 |
-| 6 | `/ai/chat` | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
-| 7 | `/ai/calendar/parse` | 일정 정보 파싱 | ⚡ 동기 |
-| 8 | `/ai/masking/draft` | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| 5 | `/ai/interview/save` | 면접 Q&A 개별 저장 | ⚡ 동기 |
+| 6 | `/ai/interview/report` | 면접 평가 및 피드백 | 📡 스트리밍 |
+| 7 | `/ai/chat` | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
+| 8 | `/ai/calendar/parse` | 일정 정보 파싱 | ⚡ 동기 |
+| 9 | `/ai/masking/draft` | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
 
 <br />
 
@@ -257,7 +259,7 @@
 ## 10. 기술 의사결정 기록 (ADR)
 > **Architecture Decision Records - 프로젝트에서 기술 선택의 근거를 기록합니다.**
 
-👉 **[기술 의사결정 기록 상세 보기](AI_의사결정_ADR)**
+👉 **[기술 의사결정 기록 상세 보기](기술_의사결정_ADR.md)**
 
 ### ADR 목록
 
@@ -265,6 +267,9 @@
 |---|------|------|------|
 | ADR-001 | LLM 스트리밍 통신 방식 (SSE vs WebSocket) | ✅ 채택됨 | SSE 선택 |
 | ADR-002 | 분석 결과 저장 형식 (JSON vs Text) | ✅ 채택됨 | JSON (하이브리드) |
+| ADR-003 | VectorDB 선택 (ChromaDB vs Pinecone vs Qdrant) | ✅ 채택됨 | ChromaDB 선택 |
+| ADR-004 | 비동기 처리 방식 (폴링 vs 콜백 vs WebSocket) | ✅ 채택됨 | 폴링(Polling) 선택 |
+| ADR-005 | 면접 Q&A 개별 저장 방식 | ✅ 채택됨 | 매 문답 개별 저장 (DB) |
 
 ---
 
