@@ -364,7 +364,7 @@
 | ADR-006 | 인프라 진화 전략 (EC2 → Docker → Kubernetes) | ✅ 채택됨 | 점진적 진화 |
 | ADR-007 | Kubernetes vs Kubeflow 도입 시기 | ✅ 채택됨 | K8s: V3 / Kubeflow: V4 이후 |
 | ADR-008 | OCR + 임베딩 내부 통합 처리 | ✅ 채택됨 | AI Server 내부에서 OCR→임베딩 통합 |
-| ADR-009 | (예정) | 🔄 검토중 | - |
+| ADR-009 | AI 채팅 컨텍스트 관리 (Redis) | ✅ 채택됨 | Redis + LangChain Memory |
 | ADR-010 | (예정) | 🔄 검토중 | - |
 
 ---
