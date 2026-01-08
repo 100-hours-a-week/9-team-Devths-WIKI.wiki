@@ -184,7 +184,6 @@ RPS 산정(요청 수) 가정
 | MySQL | mysqld (버퍼풀 포함) | 0.5~1 vCPU | **1.0~1.5GB** |
 | Nginx | reverse proxy | - | 0.05~0.15GB |
 | OS/기타 | systemd/로그/page cache/도구 | - | **1.5~2.5GB** |
-| AI(vLLM) | **외부 API 중계** | 0.5 vCPU | **0.2~0.6GB** |
 
 <br>
 
