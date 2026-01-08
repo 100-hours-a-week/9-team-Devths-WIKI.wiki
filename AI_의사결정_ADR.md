@@ -8,6 +8,9 @@
 
 - [ADR-001: LLM 스트리밍 통신 방식 (SSE vs WebSocket)](#adr-001-llm-스트리밍-통신-방식-sse-vs-websocket)
 - [ADR-002: 분석 결과 저장 형식 (JSON vs Text)](#adr-002-분석-결과-저장-형식-json-vs-text)
+- [ADR-003: VectorDB 선택 (ChromaDB vs Pinecone vs Qdrant)](#adr-003-vectordb-선택-chromadb-vs-pinecone-vs-qdrant)
+- [ADR-004: 비동기 처리 방식 (폴링 vs 콜백 vs WebSocket)](#adr-004-비동기-처리-방식-폴링-vs-콜백-vs-websocket)
+- [ADR-005: 면접 Q&A 개별 저장 방식](#adr-005-면접-qa-개별-저장-방식)
 
 ---
 
@@ -463,5 +466,484 @@ prompt = prompt_template.format(format_instructions=parser.get_format_instructio
 | 날짜 | 변경 내용 |
 |------|----------|
 | 2026-01-07 | 초기 결정 및 문서 작성 |
+
+---
+
+## ADR-003: VectorDB 선택 (ChromaDB vs Pinecone vs Qdrant)
+
+### 📋 메타데이터
+
+| 항목 | 내용 |
+|------|------|
+| **상태** | ✅ 채택됨 (Accepted) |
+| **작성일** | 2026-01-08 |
+| **결정자** | 개발팀 |
+| **관련 기능** | 이력서/채용공고 임베딩 저장, RAG 검색, 면접 피드백 저장 |
+
+---
+
+### 🎯 컨텍스트 (Context)
+
+RAG(Retrieval-Augmented Generation) 기반 AI 서비스를 구현하기 위해 텍스트 임베딩을 저장하고 검색할 VectorDB를 선택해야 합니다.
+
+**VectorDB가 필요한 컬렉션:**
+
+| 컬렉션 | 용도 | 예상 크기 |
+|--------|------|----------|
+| `resumes` | 이력서 + 포트폴리오 임베딩 | ~10K 문서 |
+| `job_postings` | 채용공고 임베딩 | ~50K 문서 |
+| `analysis_results` | 분석 결과 임베딩 | ~20K 문서 |
+| `interview_qa` | 면접 Q&A 임베딩 | ~100K 문서 |
+
+---
+
+### 🔍 선택지 분석 (Options)
+
+#### Option 1: ChromaDB
+
+**장점:**
+- ✅ 오픈소스 (무료)
+- ✅ 로컬 설치 가능 → 개발/테스트 용이
+- ✅ Python 네이티브 → FastAPI와 통합 간편
+- ✅ LangChain 공식 지원
+- ✅ 충분한 성능 (100K~1M 문서)
+
+**단점:**
+- ⚠️ 클라우드 관리형 버전 없음 (직접 운영 필요)
+- ⚠️ 대규모 확장 시 성능 한계
+
+#### Option 2: Pinecone
+
+**장점:**
+- ✅ 완전 관리형 서비스 (No DevOps)
+- ✅ 글로벌 분산 인프라
+- ✅ 무제한 확장성
+
+**단점:**
+- ⚠️ 유료 (Free tier 제한적)
+- ⚠️ 외부 의존성 (네트워크 레이턴시)
+- ⚠️ 벤더 종속
+
+#### Option 3: Qdrant
+
+**장점:**
+- ✅ 오픈소스 + 클라우드 버전 모두 제공
+- ✅ Rust 기반 고성능
+- ✅ 다양한 필터링 지원
+
+**단점:**
+- ⚠️ LangChain 통합이 ChromaDB보다 덜 성숙
+- ⚠️ 커뮤니티/문서가 상대적으로 작음
+
+---
+
+### 📊 상세 비교표
+
+| 항목 | ChromaDB | Pinecone | Qdrant |
+|------|----------|----------|--------|
+| **비용** | 무료 | 유료 | 무료/유료 |
+| **설치** | 로컬/Docker | 클라우드 Only | 로컬/클라우드 |
+| **LangChain 통합** | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐ |
+| **확장성** | 중간 (~1M) | 높음 (무제한) | 높음 |
+| **개발 편의성** | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| **운영 복잡도** | 중간 | 낮음 | 중간 |
+
+---
+
+### ✅ 결정 (Decision)
+
+**ChromaDB를 선택합니다.**
+
+---
+
+### 📝 근거 (Rationale)
+
+#### 1. 현재 규모에 적합
+
+```
+예상 문서 수: ~200K 이하
+ChromaDB 권장 범위: ~1M 문서
+→ 충분한 성능 확보 가능
+```
+
+#### 2. 개발 생산성
+
+```python
+# ChromaDB 사용 예시 (간단함)
+from langchain_chroma import Chroma
+
+vectorstore = Chroma(
+    collection_name="resumes",
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+
+# 검색
+docs = vectorstore.similarity_search(query, k=5)
+```
+
+#### 3. 비용 효율성
+
+- 초기 MVP/POC 단계에서 무료 사용
+- 추후 규모 확장 시 Pinecone 마이그레이션 가능
+
+#### 4. LangChain 생태계 적합
+
+- LangChain 공식 문서에서 가장 많이 사용
+- 풍부한 예제 코드
+
+---
+
+### ⚠️ 트레이드오프 (Trade-offs)
+
+| 제약사항 | 대응 방안 |
+|---------|----------|
+| 클라우드 관리형 없음 | Docker로 배포 → Kubernetes에서 관리 |
+| 대규모 확장 한계 | 1M 문서 초과 시 Pinecone 마이그레이션 검토 |
+| 백업/복구 직접 구현 | persist_directory 백업 스크립트 구축 |
+
+---
+
+### 📅 이력
+
+| 날짜 | 변경 내용 |
+|------|----------|
+| 2026-01-08 | 초기 결정 및 문서 작성 |
+
+---
+
+## ADR-004: 비동기 처리 방식 (폴링 vs 콜백 vs WebSocket)
+
+### 📋 메타데이터
+
+| 항목 | 내용 |
+|------|------|
+| **상태** | ✅ 채택됨 (Accepted) |
+| **작성일** | 2026-01-08 |
+| **결정자** | 개발팀 |
+| **관련 기능** | OCR 텍스트 추출 (`/ai/ocr/extract`), 마스킹 (`/ai/masking/draft`) |
+
+---
+
+### 🎯 컨텍스트 (Context)
+
+OCR이나 마스킹처럼 처리 시간이 오래 걸리는 API의 경우, 클라이언트가 결과를 받는 방식을 선택해야 합니다.
+
+**비동기 처리가 필요한 API:**
+
+| API | 예상 처리 시간 | 이유 |
+|-----|--------------|------|
+| `/ai/ocr/extract` | 5~30초 | 파일 크기, 페이지 수에 따라 변동 |
+| `/ai/masking/draft` | 3~15초 | VLM 분석 + 이미지 처리 |
+
+---
+
+### 🔍 선택지 분석 (Options)
+
+#### Option 1: 폴링 (Polling)
+
+```
+1. POST /ai/ocr/extract → task_id 즉시 반환
+2. GET /ai/task/{task_id} → status 확인 (반복)
+3. status === 'completed' → 결과 획득
+```
+
+**장점:**
+- ✅ 구현 단순 (일반 HTTP 요청)
+- ✅ 상태 비저장 (Stateless)
+- ✅ 클라이언트 구현 간편
+- ✅ 네트워크 문제에 강건
+
+**단점:**
+- ⚠️ 불필요한 요청 발생
+- ⚠️ 결과 확인 지연 (폴링 간격만큼)
+
+#### Option 2: 콜백 (Webhook)
+
+```
+1. POST /ai/ocr/extract → task_id + callback_url 전달
+2. AI Server가 완료 시 callback_url 호출
+```
+
+**장점:**
+- ✅ 불필요한 요청 없음
+- ✅ 즉시 알림
+
+**단점:**
+- ⚠️ Backend가 콜백 엔드포인트 구현 필요
+- ⚠️ 네트워크 이슈 시 콜백 실패 처리 복잡
+- ⚠️ 보안 고려 필요 (콜백 URL 검증)
+
+#### Option 3: WebSocket
+
+```
+1. WebSocket 연결 유지
+2. 작업 완료 시 서버가 푸시
+```
+
+**장점:**
+- ✅ 실시간 푸시
+- ✅ 양방향 통신
+
+**단점:**
+- ⚠️ 연결 관리 복잡
+- ⚠️ 인프라 설정 필요
+- ⚠️ 단발성 작업에 오버헤드
+
+---
+
+### 📊 상세 비교표
+
+| 항목 | 폴링 | 콜백 | WebSocket |
+|------|------|------|------------|
+| **구현 복잡도** | ⭐ 낮음 | ⭐⭐ 중간 | ⭐⭐⭐ 높음 |
+| **실시간성** | ⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| **서버 부하** | ⭐⭐ (폴링 요청) | ⭐⭐⭐ | ⭐⭐ (연결 유지) |
+| **신뢰성** | ⭐⭐⭐ | ⭐⭐ | ⭐⭐ |
+| **인프라 요구** | 없음 | 콜백 엔드포인트 | WebSocket 서버 |
+
+---
+
+### ✅ 결정 (Decision)
+
+**폴링(Polling) 방식을 선택합니다.**
+
+---
+
+### 📝 근거 (Rationale)
+
+#### 1. 구현 단순성
+
+```python
+# AI Server (FastAPI)
+@app.post("/ai/ocr/extract")
+async def extract_text(request: OCRRequest):
+    task_id = str(uuid.uuid4())
+    background_tasks.add_task(process_ocr, task_id, request)
+    return {"task_id": task_id, "status": "processing"}
+
+@app.get("/ai/task/{task_id}")
+async def get_task_status(task_id: str):
+    return task_store.get(task_id)
+```
+
+#### 2. 클라이언트 제어권
+
+- 클라이언트가 폴링 간격, 재시도 로직 직접 제어
+- 네트워크 끊김 시 자연스럽게 재시도
+
+#### 3. 지수 백오프로 효율화
+
+```javascript
+// Frontend 폴링 로직
+async function pollTask(taskId) {
+    let interval = 1000; // 1초 시작
+    const maxInterval = 8000; // 최대 8초
+    
+    while (true) {
+        const result = await fetch(`/ai/task/${taskId}`);
+        const data = await result.json();
+        
+        if (data.status === 'completed') return data.result;
+        if (data.status === 'failed') throw new Error(data.error);
+        
+        await sleep(interval);
+        interval = Math.min(interval * 2, maxInterval); // 지수 백오프
+    }
+}
+```
+
+#### 4. 기존 인프라 활용
+
+- 별도 WebSocket 서버 불필요
+- 콜백 엔드포인트 구현 불필요
+
+---
+
+### ⚠️ 트레이드오프 (Trade-offs)
+
+| 제약사항 | 대응 방안 |
+|---------|----------|
+| 불필요한 폴링 요청 | 지수 백오프로 요청 최소화 |
+| 결과 확인 지연 | 초기 폴링 간격 1초로 설정 |
+| 서버 부하 | 캐싱 + Rate Limiting |
+
+---
+
+### 📅 이력
+
+| 날짜 | 변경 내용 |
+|------|----------|
+| 2026-01-08 | 초기 결정 및 문서 작성 |
+
+---
+
+## ADR-005: 면접 Q&A 개별 저장 방식
+
+### 📋 메타데이터
+
+| 항목 | 내용 |
+|------|------|
+| **상태** | ✅ 채택됨 (Accepted) |
+| **작성일** | 2026-01-08 |
+| **결정자** | 개발팀 |
+| **관련 기능** | 모의 면접 (`/ai/interview/question`, `/ai/interview/save`, `/ai/interview/report`) |
+
+---
+
+### 🎯 컨텍스트 (Context)
+
+모의 면접에서 꼬리질문을 생성할 때, LLM이 이전 대화 맥락을 파악해야 합니다. 이를 위해 Q&A 데이터를 어떻게 저장하고 전달할지 결정해야 합니다.
+
+**요구사항:**
+- 꼬리질문 생성 시 이전 Q&A 맥락 필요
+- 면접 종료 시 전체 Q&A 기반 리포트 생성
+- 세션 중간에 끊겨도 복구 가능해야 함
+
+---
+
+### 🔍 선택지 분석 (Options)
+
+#### Option 1: 프론트엔드에서 히스토리 누적 전달
+
+```json
+// 매 요청 시 전체 히스토리 전달
+{
+    "session_id": "...",
+    "history": [
+        { "question": "Q1", "answer": "A1" },
+        { "question": "Q2", "answer": "A2" }
+    ]
+}
+```
+
+**장점:**
+- ✅ 서버 상태 관리 불필요
+
+**단점:**
+- ⚠️ 요청 크기 증가
+- ⚠️ 세션 중단 시 복구 불가
+- ⚠️ 프론트엔드 상태 관리 복잡
+
+#### Option 2: 매 문답 개별 저장 (DB)
+
+```
+답변 입력 → POST /ai/interview/save → DB 저장
+            ↓
+ POST /ai/interview/question → DB에서 히스토리 조회 → 꼬리질문 생성
+```
+
+**장점:**
+- ✅ 세션 복구 가능
+- ✅ 요청 크기 일정
+- ✅ 데이터 영속성 보장
+- ✅ 면접 통계/분석 가능
+
+**단점:**
+- ⚠️ DB 저장/조회 추가 비용
+- ⚠️ API 호출 증가
+
+#### Option 3: 면접 종료 시 일괄 저장
+
+```
+프론트엔드 → 면접 종료 → POST /ai/interview/report (전체 Q&A 포함)
+```
+
+**장점:**
+- ✅ API 호출 최소화
+
+**단점:**
+- ⚠️ 세션 중단 시 데이터 유실
+- ⚠️ 꼬리질문 맥락 파악 어려움
+
+---
+
+### ✅ 결정 (Decision)
+
+**Option 2: 매 문답 개별 저장 (DB) 방식을 선택합니다.**
+
+---
+
+### 📝 근거 (Rationale)
+
+#### 1. 세션 안정성
+
+```
+사용자가 면접 중 브라우저 새로고침/종료 시:
+- 개별 저장: 기존 Q&A 보존, 이어서 진행 가능
+- 일괄 저장: 모든 데이터 유실
+```
+
+#### 2. 꼬리질문 맥락 파악
+
+```python
+# /ai/interview/question 내부 로직
+async def generate_question(session_id: str):
+    # DB에서 히스토리 조회
+    history = await db.interview_qa.find({"session_id": session_id})
+    
+    # VectorDB에서 관련 컨텍스트 검색
+    context = await vectordb.search(history[-1].answer)
+    
+    # LLM에 히스토리 + 컨텍스트 전달
+    question = await llm.generate(history=history, context=context)
+    return question
+```
+
+#### 3. 면접 분석 가능
+
+```sql
+-- 예: 사용자별 면접 참여 통계
+SELECT user_id, COUNT(*) as interview_count, AVG(score) as avg_score
+FROM interview_sessions
+GROUP BY user_id;
+```
+
+---
+
+### 🗂️ API 흐름
+
+```
+[면접 시작]
+    ↓
+POST /ai/interview/question → 첫 질문 생성
+    ↓
+[사용자 답변 입력]
+    ↓
+POST /ai/interview/save → Q&A DB 저장 (qa_id 반환)
+    ↓
+POST /ai/interview/question → 꼬리질문 생성 (DB에서 히스토리 조회)
+    ↓
+... 반복 (최대 5개) ...
+    ↓
+[면접 종료]
+    ↓
+POST /ai/interview/report → 전체 Q&A 기반 리포트 생성
+```
+
+---
+
+### ⚠️ 트레이드오프 (Trade-offs)
+
+| 제약사항 | 대응 방안 |
+|---------|----------|
+| DB 저장/조회 비용 | 인덱싱 최적화 (session_id) |
+| API 호출 증가 | 저장과 질문 생성 분리로 UX 개선 |
+| 데이터 정합성 | 트랜잭션 처리 |
+
+---
+
+### 🔗 참고 자료
+
+- [API 명세 - 모의 면접](API_명세.md#4-모의-면접)
+- [AI API 흐름도 - 모의면접](AI_API_흐름도.md#5-모의면접)
+
+---
+
+### 📅 이력
+
+| 날짜 | 변경 내용 |
+|------|----------|
+| 2026-01-08 | 초기 결정 및 문서 작성 |
 
 ---
