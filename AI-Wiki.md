@@ -175,31 +175,63 @@
 <br />
 
 ## 6. 모델 API 설계
-> **Why:** 표준화된 인터페이스를 통해 Backend와의 통합을 단순화합니다.
+> **Why:** AI 서비스에서 사용하는 외부 모델/API를 정리하여 비용, 성능, 의존성을 관리합니다.
 
 👉 **[AI Server API 명세서 보기](AI_API_명세)**
 
-### AI Server API (FastAPI) - 총 9개
+### 6.1. 사용 외부 모델/API
 
-| # | Endpoint | 메서드 | 설명 | 처리방식 |
-|---|----------|-------|------|----------|
-| 1 | `/ai/ocr/extract` | POST | OCR/VLM 텍스트 추출 | 🔄 비동기 |
-| 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 | ⚡ 동기 |
-| 3 | `/ai/analyze` | POST | 채용공고/이력서 분석 + 매칭도 | 📡 스트리밍 |
-| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 | ⚡ 동기 |
-| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 | ⚡ 동기 |
-| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
-| 7 | `/ai/chat` | POST | 대화 + 에이전트 | 📡 스트리밍 |
-| 8 | `/ai/calendar/parse` | POST | 일정 파싱 | ⚡ 동기 |
-| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| 용도 | 제공사 | 모델명 | 비고 |
+|------|-------|--------|------|
+| **LLM (텍스트 생성)** | Google | Gemini 1.5 Flash | 대화, 분석, 면접 |
+| **LLM (고품질)** | Google | Gemini 1.5 Pro | 복잡한 분석 (Fallback) |
+| **VLM (이미지+텍스트)** | Google | Gemini 1.5 Flash | 이미지 분석, 마스킹 좌표 추출 |
+| **Embedding** | Google | text-embedding-004 | VectorDB 저장용 |
+| **OCR** | PaddlePaddle | PaddleOCR | 한국어 지원, 로컬 실행 |
+| **OCR (Fallback)** | Google | Tesseract | PaddleOCR 실패 시 |
 
-### 처리방식 설명
+### 6.2. API 호출 구조
 
-| 방식 | 아이콘 | 설명 |
-|------|-------|------|
-| **동기** | ⚡ | 요청 → 응답 대기 → 완료 |
-| **비동기** | 🔄 | 요청 → task_id 반환 → 폴링 |
-| **스트리밍** | 📡 | SSE로 실시간 응답 전송 |
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                       AI Server (FastAPI)                        │
+│                                                                  │
+│   ┌──────────────┐    ┌──────────────┐    ┌──────────────┐     │
+│   │  LangChain   │───▶│  Gemini API  │    │  PaddleOCR   │     │
+│   │              │    │  (LLM/VLM)   │    │  (Local)     │     │
+│   └──────────────┘    └──────────────┘    └──────────────┘     │
+│          │                                                       │
+│          ▼                                                       │
+│   ┌──────────────┐    ┌──────────────┐                          │
+│   │  Embedding   │───▶│  ChromaDB    │                          │
+│   │  (Gemini)    │    │  (VectorDB)  │                          │
+│   └──────────────┘    └──────────────┘                          │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### 6.3. 모델별 용도 매핑
+
+| AI Server API | 사용 모델/API |
+|---------------|--------------|
+| `/ai/ocr/extract` | PaddleOCR, Gemini VLM (Fallback) |
+| `/ai/file/embed` | Gemini Embedding |
+| `/ai/analyze` | Gemini Flash (RAG) |
+| `/ai/interview/question` | Gemini Flash |
+| `/ai/interview/save` | - (DB 저장만) |
+| `/ai/interview/report` | Gemini Flash (RAG) |
+| `/ai/chat` | Gemini Flash (RAG + Function Calling) |
+| `/ai/calendar/parse` | Gemini Flash |
+| `/ai/masking/draft` | Gemini VLM |
+
+### 6.4. 비용 및 Rate Limit 고려
+
+| 모델 | 가격 (1M tokens) | Rate Limit | 비고 |
+|------|-----------------|------------|------|
+| Gemini 1.5 Flash | $0.075 (입력) / $0.30 (출력) | 1500 RPM | 메인 모델 |
+| Gemini 1.5 Pro | $1.25 (입력) / $5.00 (출력) | 360 RPM | 고품질 분석 |
+| text-embedding-004 | $0.00001 (1K 문자) | 1500 RPM | 임베딩 |
+
+> 📌 **비용 최적화:** Flash 우선 사용, 복잡한 분석만 Pro 사용
 
 <br />
 
