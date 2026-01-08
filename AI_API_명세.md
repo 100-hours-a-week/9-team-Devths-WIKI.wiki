@@ -31,8 +31,8 @@ Backend(Spring Boot)가 이 API들을 호출함
 
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
-| 1 | `/ai/ocr/extract` | POST | 텍스트 추출 | 🔄 비동기 |
-| 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 | ⚡ 동기 |
+| 1 | `/ai/ocr/extract` | POST | OCR 텍스트 추출 + 임베딩 저장 (내부 처리) | 🔄 비동기 |
+| 2 | `/ai/file/embed` | POST | 텍스트 직접 입력 시 임베딩 저장 | ⚡ 동기 |
 | 3 | `/ai/analyze` | POST | 분석 + 매칭도 | 📡 스트리밍 |
 | 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 | ⚡ 동기 |
 | 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 | ⚡ 동기 |
@@ -43,6 +43,8 @@ Backend(Spring Boot)가 이 API들을 호출함
 
 **총 9개 API**
 
+> 📌 **OCR 변경:** `/ai/ocr/extract`가 내부에서 임베딩까지 처리 (Backend 재호출 불필요)
+> 
 > 📌 **마스킹 수정**: 사용자가 프론트엔드에서 직접 수정 후 백엔드에서 최종 이미지 생성 (AI 불필요)
 > 
 > 📌 **모의 면접 변경점**: 꼬리 질문 맥락 파악을 위해 매 문답마다 개별 저장 (`/ai/interview/save`)
@@ -57,19 +59,24 @@ Backend(Spring Boot)가 이 API들을 호출함
 
 ---
 
-## 1. OCR/VLM 텍스트 추출
+## 1. OCR 텍스트 추출 + 임베딩
 
 **Endpoint:** `POST /ai/ocr/extract`
 
-**용도:** 이미지나 PDF에서 텍스트를 추출하는 범용 API
+**용도:** 이미지나 PDF에서 텍스트를 추출하고 **내부에서 임베딩까지 처리**
 
 **처리방식:** 🔄 **비동기** (파일 크기에 따라 시간 소요)
+
+> 💡 **변경:** AI Server가 OCR 후 내부에서 직접 임베딩까지 처리 (Backend 재호출 불필요)
 
 **Request:**
 ```json
 {
   "file_url": "https://s3.../resume.pdf",
-  "file_type": "pdf"  // "pdf", "image"
+  "file_type": "pdf",           // "pdf", "image"
+  "type": "resume",             // "resume", "portfolio", "job_posting"
+  "user_id": "user_456",
+  "document_id": "resume_123"   // resume_id, portfolio_id, posting_id
 }
 ```
 
@@ -92,9 +99,20 @@ Backend(Spring Boot)가 이 API들을 호출함
     "pages": [
       { "page": 1, "text": "1페이지 텍스트..." },
       { "page": 2, "text": "2페이지 텍스트..." }
-    ]
+    ],
+    "vector_id": "vec_abc123",
+    "collection": "resumes"
   }
 }
+```
+
+**내부 처리 흐름:**
+```
+1. OCR/VLM으로 텍스트 추출
+2. 텍스트 청킹 (500 tokens, 50 overlap)
+3. Gemini Embedding 생성
+4. VectorDB에 저장 (type에 따른 컨렉션)
+5. Backend에 결과 반환
 ```
 
 ---
@@ -160,19 +178,21 @@ Backend(Spring Boot)가 이 API들을 호출함
 
 ---
 
-## 2. 임베딩 저장
+## 2. 임베딩 저장 (텍스트 직접 입력용)
 
 **Endpoint:** `POST /ai/file/embed`
 
-**용도:** 이력서, 포트폴리오, 채용공고 텍스트를 VectorDB에 임베딩하여 저장
+**용도:** **텍스트를 직접 입력**한 경우 VectorDB에 임베딩하여 저장
 
 **처리방식:** ⚡ **동기** (텍스트만 처리하므로 빠름)
 
-> 💡 **통합:** 기존 `/ai/resume/embed` + `/ai/job-posting/embed` → `type` 파라미터로 구분
+> 📌 **사용 시점:** 파일이 아닌 텍스트를 직접 입력한 경우에만 사용
+> 
+> 💡 **파일 업로드 시:** `/ai/ocr/extract`가 내부에서 임베딩까지 처리하므로 이 API 호출 불필요
 > 
 > 📌 **역할 분담:**
-> - **Backend**: 어떤 파일인지 알고 있음 → `type` 파라미터를 결정해서 AI에게 전달
-> - **AI Server**: `/ai/file/embed` 하나만 구현 → `type`에 따라 다른 VectorDB 컬렉션에 저장
+> - **Backend**: 어떤 타입인지 알고 있음 → `type` 파라미터를 결정해서 AI에게 전달
+> - **AI Server**: `type`에 따라 다른 VectorDB 컬렉션에 저장
 
 **Request:**
 ```json
@@ -896,7 +916,7 @@ POST /api/board/masking/apply (Backend - 동기)
 | 분석 결과 JSON | **Backend** (AI 응답 받아서) | MongoDB |
 | 채팅 메시지 | **Backend** (AI 응답 받아서) | MongoDB |
 | 면접 Q&A | **AI** (매 답변마다 개별 저장) | MongoDB |
-| 면접 결과 임베딩 | **Backend** (리포트 생성 후) | VectorDB |
+| 면접 결과 임베딩 | **AI** (리포트 생성 후) | VectorDB |
 | 게시판 마스킹 파일 | **Backend** (AI 응답 받아서) | S3 |
 
 ### 2. 5번 채팅 API의 에이전트 흐름
@@ -935,16 +955,16 @@ AI는 "어떤 Tool을 실행할지" 결정만 하고, 실제 실행은 Backend�
           ↓
 [인성/기술 선택]
           ↓
-POST /ai/interview/question (첫 질문)
-  └─ VectorDB: 이력서/포트폴리오 RAG 검색
+POST /ai/interview/question (첫 질문, AI 내부 처리)
+  └─ VectorDB: 이력서/포트폴리오 RAG 검색 (AI가 직접)
   └─ VectorDB: 이전 면접 피드백 검색 (약점 기반)
   └─ LLM: 질문 생성
           ↓
-[사용자 답변] → POST /ai/interview/save (Q&A DB 저장)
+[사용자 답변] → POST /ai/interview/save (Q&A DB 저장, AI가 직접)
           ↓
-POST /ai/interview/question (꼬리질문)
-  └─ DB: 세션 히스토리 조회
-  └─ VectorDB: 관련 컨텍스트 RAG 검색
+POST /ai/interview/question (꼬리질문, AI 내부 처리)
+  └─ DB: 세션 히스토리 조회 (AI가 직접)
+  └─ VectorDB: 관련 컨텍스트 RAG 검색 (AI가 직접)
   └─ LLM: 꼬리질문 생성
           ↓
 ... 반복 (최대 5개) ...
@@ -953,11 +973,11 @@ POST /ai/interview/question (꼬리질문)
           ↓
 "면접 모드가 종료되었습니다" 메시지 출력
           ↓
-POST /ai/interview/report
+POST /ai/interview/report (AI 내부 처리)
   └─ DB: 전체 Q&A 조회
   └─ VectorDB: 유사 면접 결과 검색 (참조)
   └─ LLM: 리포트 생성
-  └─ VectorDB: 면접 결과 임베딩 저장
+  └─ VectorDB: 면접 결과 임베딩 저장 (AI가 직접)
           ↓
 [리포트 출력] → [일반 대화 모드로 복귀]
 ```
