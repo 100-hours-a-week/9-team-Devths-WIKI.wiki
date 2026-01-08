@@ -104,7 +104,7 @@
 ## 3. 서비스 시나리오
 > **AI 기능의 사용자 흐름을 정의합니다.**
 
-~~👉 **[서비스 시나리오 상세 보기](AI_Service_시나리오)**~~ (페이지 추가 예정)
+👉 **[서비스 시나리오 상세 보기](AI_Service_시나리오)**
 
 ### 주요 AI 기능 요약
 
@@ -247,7 +247,7 @@
 ## 7. Sequence Diagram
 > **Why:** Backend↔AI Server 간의 API 호출 흐름을 시각적으로 표현합니다.
 
-~~👉 **[Sequence Diagram 상세 보기](AI_API_흐름도)**~~ (페이지 추가 예정)
+👉 **[Sequence Diagram 상세 보기](AI_API_흐름도)**
 
 ### 주요 흐름도
 
@@ -266,7 +266,7 @@
 ## 8. API 명세
 > **AI Server(FastAPI)에서 제공하는 API 상세 명세입니다.**
 
-~~👉 **[AI Server API 명세서 상세 보기](AI_API_명세)**~~ (페이지 추가 예정)
+👉 **[AI Server API 명세서 상세 보기](AI_API_명세)**
 
 ### API 요약
 
