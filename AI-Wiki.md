@@ -381,12 +381,14 @@
 ## 12. MLOps 및 배포 파이프라인
 > **Why:** 모델 학습부터 배포까지의 과정을 자동화하여, 실험의 재현성을 보장하고 배포 주기를 단축합니다.
 
-### 11.1. 인프라 아키텍처
+👉 **[MLOps 상세 문서 보기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/MLOPS-%EB%B0%B0%ED%8F%AC-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8)**
+
+### 12.1. 인프라 아키텍처
 * **Serving:** FastAPI + Uvicorn
 * **Compute:** RunPod (GPU)
 * **Registry:** Docker Hub
 
-### 11.2. CI/CD 파이프라인
+### 12.2. CI/CD 파이프라인
 * **CI:** GitHub Actions (테스트, 린트)
 * **CD:** Docker Build → Push → Deploy
 
