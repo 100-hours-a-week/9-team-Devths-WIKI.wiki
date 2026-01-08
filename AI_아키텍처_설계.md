@@ -113,6 +113,34 @@ AI Server (FastAPI)
     └── Masking Module
 ```
 
+### 2.3. LangChain / LangGraph 사용 패턴
+
+> 💡 **LangChain** = 기본 프레임워크 (모든 API에서 사용)
+> 
+> 💡 **LangGraph** = 확장 라이브러리 (복잡한 워크플로우에만 사용)
+
+| API | LangChain | LangGraph | 이유 |
+|-----|:---------:|:---------:|------|
+| `/ai/ocr/extract` | ✅ | ❌ | 단순 VLM 호출 |
+| `/ai/file/embed` | ✅ | ❌ | 단순 임베딩 |
+| `/ai/analyze` | ✅ | ❌ | RAG Chain |
+| `/ai/interview/*` | ✅ | ✅ | 상태 기반 워크플로우 (질문→답변→평가 반복) |
+| `/ai/chat` | ✅ | ✅ | 에이전트 (Tool Calling, 상태 관리) |
+| `/ai/calendar/parse` | ✅ | ❌ | 단순 LLM 파싱 |
+| `/ai/masking/draft` | ✅ | ❌ | 단순 VLM 호출 |
+
+**LangChain 사용 기능:**
+- LLM 호출 래퍼 (`ChatGoogleGenerativeAI`)
+- Prompt Template 관리
+- RAG Chain (`RetrievalQA`)
+- Embedding (`GoogleGenerativeAIEmbeddings`)
+- Memory (`RedisChatMessageHistory`)
+
+**LangGraph 사용 기능:**
+- 상태 기반 워크플로우 (`StateGraph`)
+- 조건부 분기 (`add_conditional_edges`)
+- 에이전트 실행 (`create_react_agent`)
+
 ---
 
 ## 3. 모듈 상세
