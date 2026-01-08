@@ -244,38 +244,42 @@ RPS 산정(요청 수) 가정
 Spring Boot 서버 
 
 - 특성: I/O 이 많고 객체 생성/삭제(GC 발생) 빈번, AI 응답으로 인한 긴 텍스트 다수 생성됨.
-- 메모리(참고: https://www.samsungsds.com/kr/insights/1232761_4627.html)
+- 메모리([참고](https://www.samsungsds.com/kr/insights/1232761_4627.html))
     - Heap 메모리 (생성된 객체 + 문자열 풀)
         - 트래픽 자체는 동시접속자 3~5정도로 낮음.
         - 너무 작으면 GC자주 발생 → 성능 저하
         - 응답 텍스트 전달 위해 여유공간 필요
+        - JVM 기본 최소 256MB
+        - 단순 API 서버 기준 약 512MB
+        - 일반적인 Spring Boot 프로젝트 기준 750MB 이상
         
-        ⇒ 기본 최소 256MB / 여유 1GB 산정 
+        ⇒ Spring Boot 고려하여 **여유 1GB 산정** 
         
-    - Metaspace (근거: https://docs.oracle.com/en/java/javase/17/gctuning/other-considerations.html)
+    - Metaspace ([근거](https://docs.oracle.com/en/java/javase/17/gctuning/other-considerations.html))
         - 로드 된 클래스 메타데이터, static 변수
         - JVM 기본 초기 값12~20MB
         - Spring Boot 시작시 약 5000개 이상의 클래스 로딩
         
-        ⇒ 100MB 산정
+        **⇒ 100MB 산정**
         
-    - Thread(Tomcat)(근거: https://tomcat.apache.org/tomcat-8.5-doc/config/http.html)
+    - Thread(Tomcat)([근거](https://tomcat.apache.org/tomcat-8.5-doc/config/http.html))
         - 기본 200개, 개당 약 1MB(64bit JVM 기본 값)
         - 피크 사용자 최대 100명이라고 가정, FastAPI와의 통신도 고려해 200개 스레드 유지
+        **⇒ 총 200MB 산정 **
         
-        ⇒ 총 200MB 산정 
-        
-    - Code Cache(근거: https://docs.oracle.com/javase/8/embedded/develop-apps-platforms/codecache.htm#A1099598)
+    - Code Cache([근거](https://docs.oracle.com/en/java/javase/11/tools/java.html#GUID-3B1CE181-CD30-4178-9602-230B800D4FAE))
         - JIT 컴파일러 반환 Native 코드, 자주 실행되는 메서드 캐싱
-        - 기본 ~240MB
-    - Direct Memory(https://docs.oracle.com/javase/8/docs/api/java/nio/package-summary.html)
+        **⇒ 기본 ~240MB**
+    
+    - Direct Memory([근거](https://docs.oracle.com/javase/8/docs/api/java/nio/package-summary.html))
         - 파일 입출력, 소켓 통신 시 힙을 거치지 않고 시스템 콜 하여 OS 메모리 직접 사용(NIO)
         - 기본값 = 힙 크기와 동일
         - 파일 업로드 빈번하지 않을 것으로 예상 및 로컬에 파일 저장하지 않음
         - 따라서 작게 사용해도 문제 없을 것으로 예상
         
-        ⇒ 총 128MB 산정
+        **⇒ 총 128MB 산정**
         
+    
     - JVM Native Memory
         - GC
         - GIT
@@ -283,168 +287,132 @@ Spring Boot 서버
         - Symbol table
         - Compiler
         
-        ⇒ 50~100MB
+        **⇒ 50~100MB 산정**
         
     
-    ⇒ 메모리 사용 총 합
+    **총 합 1792**
+    
+    ⇒ 메모리 사용 총 합 **약 1.8GB** 산정
+    
+<br>
+FastAPI(AI Worker)(주요 병목 지점)
+
+- 특성: 외부 API를 호출하고, 응답을 기다리는 I/O Bound 작업 다수. 긴 텍스트 파싱 위해 CPU 사용
+- 메모리
+    - Python Heap
+        - 요청, 응답 JSON 객체, 응답 텍스트, 파싱 중 생성되는 임시 객체, 문자열, 리스트 등
+        - JSON 기본 구조 약 20KB
+        - 요청당 평균 텍스트 100글자 + 프롬프트 수백 글자로 가정([근거](https://www.linkedin.com/posts/marcusgrimm_prompts-matter-recently-google-released-activity-7326218735713726466-KbQv/))
+        - 한글 기준 요청 텍스트 1KB로 가정
+        - 응답 텍스트 5000자로 가정(2페이지 보고서 분량)
+        - 한글 기준 응답 텍스트 10KB로 가정
+        - 파싱 시 발생하는 중복 문자열: 기본 문자열의 2~3배
+        - Python의 힙은 fragmentation으로 인해 여유 공간 추가 필요
+        - 요청시 사용량 50KB, 응답시 사용량 60KB, 파싱 임시객체 40KB ⇒ 요청 1건 당 150KB 산정
+        - 동시 처리 3개
+        - 기본 필요 공간 1MB 추정
+        - 단편화, GC 유지, 트래픽 피크, 예외, Python 객체 오버헤드 등 고려하여 10~50배까지 공간 확보 필요([근거](https://docs.python.org/ko/dev/c-api/memory.html))
+            - 객체마다 메타데이터 오버헤드 큼
+            - pymalloc arena로 인한 OS 메모리 반환 지연
+            - 많은 JSON / 파싱객체 누적으로 단편화 증가
+            - 보수적으로 50배 공간 확보
+        
+        **⇒ 힙 메모리 50MB 산정**
+        
+    - Python Module, Interpreter 메모리([근거](https://news.hada.io/topic?id=25516))
+        - FastAPI, Uvicorn, Pydantic, httpx / aiohttp, OpenAI SDK, JSON, asyncio 등 포함
+        - 실측 기준
+            - 순수 파이썬: 약 20~30MB
+            - FastAPI : 약 60MB
+            - Pydantic: 약 20MB
+            - httpx: 약 10MB
+        
+        **⇒ 모듈, 인터프리터 영역: 약 120MB**
+        
+    - Worker / Proces
+        - Uvicorn: Worker = 프로세스
+        - 프로세스 수 만큼 메모리 복제
+        - I/O 바운드가 많은 특성 상 Worker 많이 필요 없음
+        - 2 Worker 상황 가정 (동시접속 3 수준에서는 충분)
+
+    - Thread Stack([근거](https://www.reddit.com/r/FastAPI/comments/1dhflvx/default_thread_limit_of_40_by_starlette))
+        - FastAPI는 async 기반이나, 내부적으로는 threadpool 사용
+        - DNS, TLS, HTTP client
+        - 스레드 당 약 8MB 산정
+        - 기본 Thread pool limit 40개, 본 서비스는 동시에 쓰이는 쓰레드가 적음
+        - Thread 수 10개로 가정
+        - Stack 8MB (리눅스 기본 스레드 크기)
+        
+        **⇒ 80MB 산정**
+        
+    - Network / Socket Buffer
+        - OpehnAPI 호출, TLS, HTTP Keep-alive
+        - TLS handshake buffer, TCP send/receive buffers, Python socket objects 까지 고려하여 보수적 추정 필요
+        
+        **⇒ 30MB 산정**
+        
+    - Python Native / C Extensions
+        - SSL, JSON parser, regex, uvloop
+        
+        **⇒ 50MB 산정**
+        
+    
+    ⇒ 1 Worker 기준 메모리 총 합 330MB 필요
+    ⇒ 2 Worker 기준 메모리 총 합 **660MB** 필요
     
 
-<p>FastAPI(AI Worker)(주요 병목 지점)</p>
-<ul>
-<li>
-<p>특성: 외부 API를 호출하고, 응답을 기다리는 I/O Bound 작업 다수. 긴 텍스트 파싱 위해 CPU 사용</p>
-</li>
-<li>
-<p>메모리</p>
-<ul>
-<li>
-<p>Python Heap</p>
-<ul>
-<li>요청, 응답 JSON 객체, 응답 텍스트, 파싱 중 생성되는 임시 객체, 문자열, 리스트 등</li>
-<li>JSON 기본 구조 약 20KB</li>
-<li>요청당 평균 텍스트 100글자 + 프롬프트 수백 글자로 가정(근거: <a href="https://www.linkedin.com/posts/marcusgrimm_prompts-matter-recently-google-released-activity-7326218735713726466-KbQv/">https://www.linkedin.com/posts/marcusgrimm_prompts-matter-recently-google-released-activity-7326218735713726466-KbQv/</a>)</li>
-<li>한글 기준 요청 텍스트 1KB로 가정</li>
-<li>응답 텍스트 5000자로 가정(2페이지 보고서 분량)</li>
-<li>한글 기준 응답 텍스트 10KB로 가정</li>
-<li>파싱 시 발생하는 중복 문자열: 기본 문자열의 2~3배</li>
-<li>Python의 힙은 fragmentation으로 인해 여유 공간 추가 필요</li>
-<li>요청시 사용량 50KB, 응답시 사용량 60KB, 파싱 임시객체 40KB ⇒ 요청 1건 당 150KB 산정</li>
-<li>동시 처리 3개</li>
-<li>기본 필요 공간 1MB 추정</li>
-<li>단편화, GC 유지, 트래픽 피크, 예외, Python 객체 오버헤드 등 고려하여 10~50배까지 공간 확보 필요(근거: <a href="https://docs.python.org/ko/dev/c-api/memory.html?utm_source=chatgpt.com"><a href="https://docs.python.org/ko/dev/c-api/memory.html">https://docs.python.org/ko/dev/c-api/memory.html</a></a>)
-<ul>
-<li>객체마다 메타데이터 오버헤드 큼</li>
-<li>pymalloc arena로 인한 OS 메모리 반환 지연</li>
-<li>많은 JSON / 파싱객체 누적으로 단편화 증가</li>
-<li>보수적으로 50배 공간 확보</li>
-</ul>
-</li>
-</ul>
-<p>⇒ 힙 메모리 50MB 산정</p>
-</li>
-<li>
-<p>Python Module, Interpreter 메모리( 근거: <a href="https://news.hada.io/topic?id=25516&amp;utm_source=chatgpt.com"><a href="https://news.hada.io/topic?id=25516">https://news.hada.io/topic?id=25516</a></a>)</p>
-<ul>
-<li>FastAPI, Uvicorn, Pydantic, httpx / aiohttp, OpenAI SDK, JSON, asyncio 등 포함</li>
-<li>실측 기준
-<ul>
-<li>순수 파이썬: 약 20~30MB</li>
-<li>FastAPI : 약 60MB</li>
-<li>Pydantic: 약 20MB</li>
-<li>httpx: 약 10MB</li>
-</ul>
-</li>
-</ul>
-<p>⇒ 모듈, 인터프리터 영역: 약 120MB</p>
-</li>
-<li>
-<p>Worker / Proces</p>
-<ul>
-<li>Uvicorn: Worker = 프로세스</li>
-<li>프로세스 수 만큼 메모리 복제</li>
-<li>I/O 바운드가 많은 특성 상 Worker 많이 필요 없음</li>
-<li>2 Worker 상황 가정 (동시접속 3 수준에서는 충분)</li>
-</ul>
-</li>
-<li>
-<p>Thread Stack(근거: <a href="https://www.reddit.com/r/FastAPI/comments/1dhflvx/default_thread_limit_of_40_by_starlette">https://www.reddit.com/r/FastAPI/comments/1dhflvx/default_thread_limit_of_40_by_starlette</a>)</p>
-<ul>
-<li>FastAPI는 async 기반이나, 내부적으로는 threadpool 사용</li>
-<li>DNS, TLS, HTTP client</li>
-<li>스레드 당 약 8MB 산정</li>
-<li>기본 Thread pool limit 40개, 본 서비스는 동시에 쓰이는 쓰레드가 적음</li>
-<li>Thread 수 10개로 가정</li>
-<li>Stack 8MB (리눅스 기본 스레드 크기)</li>
-</ul>
-<p>⇒ 80MB 산정</p>
-</li>
-<li>
-<p>Network / Socket Buffer</p>
-<ul>
-<li>OpehnAPI 호출, TLS, HTTP Keep-alive</li>
-<li>TLS handshake buffer, TCP send/receive buffers, Python socket objects 까지 고려하여 보수적 추정 필요</li>
-</ul>
-<p>⇒ 30MB 산정</p>
-</li>
-<li>
-<p>Python Native / C Extensions</p>
-<ul>
-<li>SSL, JSON parser, regex, uvloop</li>
-</ul>
-<p>⇒ 50MB 산정</p>
-</li>
-</ul>
-<p>⇒ 1 Worker 기준 메모리 총 합 330MB 필요</p>
-<p>⇒ 2 Worker 기준 메모리 총 합 <strong>660MB</strong> 필요</p>
-</li>
-</ul>
-<p>MySQL</p>
-<ul>
-<li>메모리
-<ul>
-<li>Global Memory (서버 전체 공용)(근거: <a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-buffer-pool.html">https://dev.mysql.com/doc/refman/8.0/en/innodb-buffer-pool.html</a>)
-<ul>
-<li>모든 커넥션이 공유하는 공간</li>
-<li>InnoDB BufferPool(가장 큰 공간 차지)</li>
-<li>InnoDB Log Buffer(기본 값 16MB)</li>
-<li>Key Buffer: MyISAM 미사용 시 거의 0MB</li>
-<li>Table Cache / Open Table Cache: 테이블 메타데이터</li>
-</ul>
-</li>
-<li>Per-Connection Memory (커넥션당)
-<ul>
-<li>연결마다 할당되는 공간</li>
-<li>커넥션 수에 비례하여 증가</li>
-</ul>
-</li>
-<li>OS / Filesystem Cache
-<ul>
-<li>InnoDB가 직접 사용하는 곳이 아닌 공간</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>ERD 설계 중으로 구체적 값 계산 불가</li>
-<li>MySQL 공식 레퍼런스는 시스템 메모리 전체의 50~75% 권장(단독 서버 기준)(근거: <a href="https://dev.mysql.com/doc/refman/8.0/en/memory-use.html?utm_source=chatgpt.com"><a href="https://dev.mysql.com/doc/refman/8.0/en/memory-use.html">https://dev.mysql.com/doc/refman/8.0/en/memory-use.html</a></a>)</li>
-<li>타 서비스와 함께 사용하는 경우 낮게 설정 권고(30~50)</li>
-<li>다양한 서비스가 단일 인스턴스에 올라가므로 보수적으로 30%로 산정</li>
-</ul>
-<p>웹 서버(Nginx) (근거: <a href="https://docs.nginx.com/nginx-amplify/metrics-metadata/nginx-metrics/?utm_source=chatgpt.com"><a href="https://docs.nginx.com/nginx-amplify/metrics-metadata/nginx-metrics">https://docs.nginx.com/nginx-amplify/metrics-metadata/nginx-metrics</a></a>)</p>
-<ul>
-<li>
-<p>Master Process</p>
-<ul>
-<li>설정 파일 파싱, 워커 프로세스 생성/관리, 소켓 오픈, 시그널 처리</li>
-<li>고정 크기 약 15MB 사용</li>
-</ul>
-</li>
-<li>
-<p>Worker Processes</p>
-<ul>
-<li>기본 바이너리 메모리: 80MB</li>
-<li>Per-Connection Memory: 거의 점유하지 않음</li>
-<li>Worker Memory Summary: 80MB</li>
-</ul>
-<p>⇒ 기본 동작시 200MB 이하, 연결 많아져도 1GB 이하 운영 가능</p>
-</li>
-</ul>
-<p>OS + 기타</p>
-<ul>
-<li>Linux 기본 커널 : 약 50MB</li>
-<li>SSH: 10MB</li>
-<li>systemd: 5~20MB</li>
-<li>page cache: OS에 의해 동적 관리</li>
-</ul>
-<p>⇒ 약 100 MB 산정</p>
-<p>도합</p>
+MySQL
+- 메모리
+    - Global Memory (서버 전체 공용)([근거](https://dev.mysql.com/doc/refman/8.0/en/innodb-buffer-pool.html))
+        - 모든 커넥션이 공유하는 공간
+        - InnoDB BufferPool(가장 큰 공간 차지)
+        - InnoDB Log Buffer(기본 값 16MB)
+        - Key Buffer: MyISAM 미사용 시 거의 0MB
+        - Table Cache / Open Table Cache: 테이블 메타데이터
 
-App + AI + Web + OS | 2.76 GB
--- | --
-MySQL(30%) 포함 총 RAM | 약 4 GB
-안정적 여유 포함 | 6~8 GB 추천
+    - Per-Connection Memory (커넥션당)
+        - 연결마다 할당되는 공간
+        - 커넥션 수에 비례하여 증가
 
+    - OS / Filesystem Cache
+        - InnoDB가 직접 사용하는 곳이 아닌 공간
 
-<!-- notionvc: 58b77a73-4ba2-420a-9eea-7cb6aa67ede6 --><br>
+- ERD 설계 중으로 구체적 값 계산 불가
+- MySQL 공식 레퍼런스는 시스템 메모리 전체의 50~75% 권장(단독 서버 기준)([근거](https://dev.mysql.com/doc/refman/8.0/en/memory-use.html))
+- 타 서비스와 함께 사용하는 경우 낮게 설정 권고(30~50)
+- 다양한 서비스가 단일 인스턴스에 올라가므로 보수적으로 30%로 산정
+
+<br>
+
+웹 서버(Nginx) ([근거](https://docs.nginx.com/nginx-amplify/metrics-metadata/nginx-metrics))
+- Master Process
+    - 설정 파일 파싱, 워커 프로세스 생성/관리, 소켓 오픈, 시그널 처리
+    - 고정 크기 **약 15MB **사용
+- Worker Processes
+    - 기본 바이너리 메모리: 80MB
+    - Per-Connection Memory: 거의 점유하지 않음
+    - Worker Memory Summary: 80MB
+    
+    ⇒ 기본 동작시 200MB 이하, 연결 많아져도 **1GB 이하 운영 가능**
+    
+
+OS + 기타
+- Linux 기본 커널 : 약 50MB
+- SSH: 10MB
+- systemd: 5~20MB
+- page cache: OS에 의해 동적 관리
+
+**⇒ 약 100 MB 산정**
+
+도합
+
+| Spring Boot + FastAPI + Web(Nginx) + OS(Ubuntu) | 2.76 GB |
+| -- | -- |
+| MySQL(30%) 포함 총 RAM | 약 4 GB |
+| 서비스 운영 여유 포함 시 | 6~8 GB 운영 |
+
+<br>
+
 
 ### 3-4. 클라우드 종류 비교
 
