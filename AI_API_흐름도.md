@@ -163,11 +163,15 @@ sequenceDiagram
 ## 5. 모의면접
 
 **사용 AI API:**
-- `POST /ai/interview/question` - 질문/꼬리질문 생성 (동기, history 기반)
+- `POST /ai/interview/question` - 질문/꼬리질문 생성 (동기, DB에서 히스토리 조회)
+- `POST /ai/interview/save` - Q&A 개별 저장 (동기, 꼬리질문 맥락 유지)
 - `POST /ai/interview/report` - 면접 평가 및 피드백 (스트리밍)
 
-> 💡 꼬리질문은 DB 저장 없이 LLM에서 즉시 생성
-> 면접 종료 시 전체 Q&A를 일괄 전송하여 리포트 생성 + DB 저장
+> 💡 **핵심 흐름:**
+> - **일반 대화 모드** → **면접 모드 전환** (별도 화면 아님)
+> - 면접 모드 시작 시 "현재 면접 모드입니다" 메시지 출력
+> - **인성/기술 선택 버튼** + **면접 종료하기 버튼** 표시
+> - 꼬리 질문 포함 **최대 5개 질문** → 5개 채우면 자동 종료
 
 ```mermaid
 sequenceDiagram
@@ -175,62 +179,117 @@ sequenceDiagram
     participant Web
     participant Backend
     participant AIServer
+    participant VectorDB
     participant LLM
     participant DB
 
-    Note over User,DB: [1단계: 면접 모드 선택]
+    Note over User,DB: [일반 대화 중]
     
-    User->>Web: 1. 면접 유형 선택 (인성/기술)
-    Web->>Web: 2. 면접 모드 시작
+    User->>Web: 1. 면접 모드 시작 요청
+    Web->>Backend: 2. 면접 세션 생성 요청
+    Backend->>DB: 3. session_id 생성 및 저장
+    Backend-->>Web: 4. session_id 반환
+    Web-->>User: 5. "현재 면접 모드입니다" 메시지 출력
+    Web->>Web: 6. 인성/기술 선택 버튼 + 면접 종료하기 버튼 표시
 
-    Note over User,DB: [2단계: 첫 질문 생성]
+    Note over User,DB: [면접 유형 선택 및 첫 질문]
     
-    Web->>Backend: 3. 첫 질문 요청 (interview_type)
-    Backend->>AIServer: 4. POST /ai/interview/question
-    AIServer->>LLM: 5. 질문 생성 프롬프트
-    LLM-->>AIServer: 6. 질문 반환
-    AIServer-->>Backend: 7. 질문 응답
-    Backend-->>Web: 8. 질문 전달
-    Web-->>User: 9. 첫 질문 출력
+    User->>Web: 7. 인성/기술 면접 버튼 클릭
+    Web->>Backend: 8. 첫 질문 요청 (session_id, interview_type)
+    Backend->>AIServer: 9. POST /ai/interview/question
+    AIServer->>VectorDB: 10. 이력서/포트폴리오 검색 (RAG)
+    VectorDB-->>AIServer: 11. 관련 컨텍스트 반환
+    AIServer->>VectorDB: 12. 이전 면접 피드백 검색
+    VectorDB-->>AIServer: 13. 약점 패턴 반환
+    AIServer->>LLM: 14. 질문 생성 프롬프트 (컨텍스트 포함)
+    LLM-->>AIServer: 15. 질문 반환
+    AIServer-->>Backend: 16. 질문 응답 (question_id 포함)
+    Backend-->>Web: 17. 질문 전달
+    Web-->>User: 18. 첫 질문 출력
 
-    Note over User,DB: [3단계: Q&A 반복 (최대 5개)]
+    Note over User,DB: [Q&A 반복 (꼬리질문 포함 최대 5개)]
     
     loop 질문 수 < 5
-        User->>Web: 10. 답변 입력
-        Web->>Web: 11. Q&A 임시 저장 (프론트 state)
+        User->>Web: 19. 답변 입력
+        
+        Web->>Backend: 20. Q&A 저장 요청
+        Backend->>AIServer: 21. POST /ai/interview/save
+        AIServer->>DB: 22. Q&A DB 저장
+        DB-->>AIServer: 23. 저장 완료 (qa_id)
+        AIServer-->>Backend: 24. 저장 응답
+        Backend-->>Web: 25. 저장 확인
         
         alt 질문 수 < 5
-            Web->>Backend: 12. 꼬리질문 요청 (history 포함)
-            Backend->>AIServer: 13. POST /ai/interview/question
-            Note over AIServer: history 기반<br/>DB 저장 없음!
-            AIServer->>LLM: 14. 꼬리질문 생성
-            LLM-->>AIServer: 15. 꼬리질문 반환
-            AIServer-->>Backend: 16. 질문 응답
-            Backend-->>Web: 17. 꼬리질문 전달
-            Web-->>User: 18. 꼬리질문 출력
+            Web->>Backend: 26. 꼬리질문 요청 (session_id)
+            Backend->>AIServer: 27. POST /ai/interview/question
+            AIServer->>DB: 28. 히스토리 조회
+            DB-->>AIServer: 29. 이전 Q&A 반환
+            AIServer->>VectorDB: 30. 관련 컨텍스트 검색 (RAG)
+            VectorDB-->>AIServer: 31. 검색 결과 반환
+            AIServer->>LLM: 32. 꼬리질문 생성 (히스토리 + 컨텍스트)
+            LLM-->>AIServer: 33. 꼬리질문 반환
+            AIServer-->>Backend: 34. 질문 응답
+            Backend-->>Web: 35. 꼬리질문 전달
+            Web-->>User: 36. 꼬리질문 출력
         end
     end
 
-    Note over User,DB: [4단계: 면접 종료 + 리포트]
+    Note over User,DB: [면접 종료 + 리포트]
     
     alt 5개 완료
-        Web->>Web: 19a. 자동 종료
-    else 면접 종료 버튼 클릭
-        User->>Web: 19b. 면접 종료 버튼 클릭
+        Web->>Web: 37a. 자동 종료
+    else 면접 종료하기 버튼 클릭
+        User->>Web: 37b. 면접 종료하기 버튼 클릭
     end
     
-    Web-->>User: 20. "면접 모드가 종료하였습니다"
+    Web-->>User: 38. "면접 모드가 종료되었습니다" 메시지 출력
     
-    Web->>Backend: 21. 전체 Q&A JSON 일괄 전송
-    Note over Backend: { interview_type, qa_list[] }
-    Backend->>AIServer: 22. POST /ai/interview/report
-    AIServer->>LLM: 23. 리포트 생성 프롬프트
-    LLM-->>AIServer: 24. 리포트 결과 (스트리밍)
-    AIServer-->>Backend: 25. 리포트 반환
-    Backend->>DB: 26. Q&A + 리포트 저장
-    Backend-->>Web: 27. 리포트 응답 (스트리밍)
-    Web-->>User: 28. 리포트 출력
-    Web->>Web: 29. 일반 문답 모드로 전환
+    Web->>Backend: 39. 리포트 요청 (session_id)
+    Backend->>AIServer: 40. POST /ai/interview/report
+    AIServer->>DB: 41. session_id로 Q&A 조회
+    DB-->>AIServer: 42. 전체 Q&A 반환
+    AIServer->>VectorDB: 43. 유사 면접 결과/피드백 검색
+    VectorDB-->>AIServer: 44. 참조 데이터 반환
+    AIServer->>LLM: 45. 리포트 생성 프롬프트 (참조 포함)
+    LLM-->>AIServer: 46. 리포트 결과 (스트리밍)
+    AIServer-->>Backend: 47. 리포트 반환
+    Backend->>DB: 48. 세션 상태 업데이트 (completed)
+    Backend->>VectorDB: 49. 면접 결과 임베딩 저장
+    Backend-->>Web: 50. 리포트 응답 (스트리밍)
+    Web-->>User: 51. 리포트 출력
+    Web->>Web: 52. 일반 대화 모드로 복귀
+```
+
+### 흐름 요약
+
+```
+[일반 대화 중]
+      ↓
+[면접 모드 시작] → session_id 생성
+      ↓
+"현재 면접 모드입니다" 메시지 출력
+      ↓
+┌──────────────────────────┐
+│ [인성 면접] [기술 면접] │  ← 선택 버튼
+│      [면접 종료하기]      │  ← 종료 버튼
+└──────────────────────────┘
+      ↓
+[인성/기술 선택] → 첫 질문 생성
+      ↓
+[답변 입력] → Q&A 저장 → 꼬리질문 생성
+      ↓
+... 반복 (최대 5개) ...
+      ↓
+┌─ 5개 완료 ────┐  ┌─ 면접 종료하기 버튼 ─┐
+│  자동 종료     │  │     직접 종료       │
+└──────┬───────┘  └────────┬─────────┘
+       └────────┬────────┘
+                ↓
+"면접 모드가 종료되었습니다" 메시지 출력
+                ↓
+[리포트 생성 및 출력]
+                ↓
+[일반 대화 모드로 복귀]
 ```
 
 ### 요청/응답 예시
@@ -238,23 +297,33 @@ sequenceDiagram
 **질문 생성 요청:**
 ```json
 {
+  "session_id": "session_abc123",
   "interview_type": "technical",
-  "history": [
-    { "role": "assistant", "content": "React의 Virtual DOM이 뭔가요?" },
-    { "role": "user", "content": "실제 DOM과 비교해서..." }
-  ]
+  "resume_text": "이력서...",
+  "posting_text": "채용공고..."
+}
+```
+
+**Q&A 저장 요청:**
+```json
+{
+  "session_id": "session_abc123",
+  "question_id": "q_001",
+  "question": "React의 Virtual DOM이 뭘가요?",
+  "answer": "실제 DOM과 비교해서...",
+  "is_followup": false,
+  "question_number": 1
 }
 ```
 
 **리포트 생성 요청 (면접 종료 시):**
 ```json
 {
+  "session_id": "session_abc123",
   "interview_type": "technical",
-  "qa_list": [
-    { "question": "...", "answer": "...", "is_followup": false },
-    { "question": "꼬리질문...", "answer": "...", "is_followup": true }
-  ],
-  "ended_by": "auto"  // 또는 "manual"
+  "resume_text": "이력서...",
+  "posting_text": "채용공고...",
+  "ended_by": "auto"  // "auto": 5개 완료, "manual": 직접 종료
 }
 ```
 
@@ -431,20 +500,23 @@ sequenceDiagram
 
 ## 📋 API Endpoint 요약
 
-### AI Server API (FastAPI) - 총 8개
+### AI Server API (FastAPI) - 총 9개
 
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
 | 1 | `/ai/ocr/extract` | POST | OCR/VLM 텍스트 추출 | 🔄 비동기 |
 | 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 (type: resume/portfolio/job_posting) | ⚡ 동기 |
 | 3 | `/ai/analyze` | POST | 분석 + 매칭도 (통합) | 📡 스트리밍 |
-| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 (history 기반) | ⚡ 동기 |
-| 5 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
-| 6 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
-| 7 | `/ai/calendar/parse` | POST | 캘린더 일정 파싱 (모달용) | ⚡ 동기 |
-| 8 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 (DB 히스토리 기반) | ⚡ 동기 |
+| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 (꼬리질문 맥락 유지) | ⚡ 동기 |
+| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
+| 7 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
+| 8 | `/ai/calendar/parse` | POST | 캘린더 일정 파싱 (모달용) | ⚡ 동기 |
+| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
 
 > 📌 **마스킹 수정**: 사용자가 프론트엔드에서 직접 수정 후 백엔드에서 처리 (AI 불필요)
+> 
+> 📌 **모의 면접 변경점**: 꼬리 질문 맥락 파악을 위해 매 문답마다 개별 저장 (`/ai/interview/save`)
 
 ### Backend API (Spring Boot)
 
@@ -454,24 +526,26 @@ sequenceDiagram
 | `/api/resume/upload` | POST | 이력서 업로드 | 1, 2 |
 | `/api/job-posting/upload` | POST | 채용공고 업로드 | 1, 2 |
 | `/api/analyze` | POST | 분석 요청 | 3 |
+| `/api/interview/session` | POST | 면접 세션 생성 | 없음 |
 | `/api/interview/question` | POST | 면접 질문/꼬리질문 요청 | 4 |
-| `/api/interview/report` | POST | 면접 평가 및 피드백 요청 | 5 |
-| `/api/chat/message` | POST | 대화/에이전트 | 6 |
-| `/api/calendar/parse` | POST | 일정 파싱 | 7 |
+| `/api/interview/save` | POST | 면접 Q&A 저장 | 5 |
+| `/api/interview/report` | POST | 면접 평가 및 피드백 요청 | 6 |
+| `/api/chat/message` | POST | 대화/에이전트 | 7 |
+| `/api/calendar/parse` | POST | 일정 파싱 | 8 |
 | `/api/calendar/register` | POST | 일정 등록 | 없음 (Google Calendar 직접) |
-| `/api/board/upload` | POST | 게시판 첨부파일 1차 마스킹 | 8 |
+| `/api/board/upload` | POST | 게시판 첨부파일 1차 마스킹 | 9 |
 | `/api/board/masking/apply` | POST | 마스킹 수정 적용 | 없음 (Backend 직접 처리) |
 | `/api/board/post` | POST | 게시글 등록 | 없음 |
 
 ### API 통합 내역
 
-> 📌 기존 API 통합 + 마스킹 단순화
+> 📌 기존 API 통합 + 마스킹 단순화 + 면접 개별 저장 추가
 
 | 기존 API | 변경된 API |
 |----------|-----------|
 | `/ai/resume/embed` + `/ai/job-posting/embed` | `/ai/file/embed` (type으로 구분) |
 | `/ai/analyze` + `/ai/matching` | `/ai/analyze` |
-| `/ai/interview/generate` + `/evaluate` + `/report` | `/ai/interview/question` + `/ai/interview/report` |
+| `/ai/interview/generate` + `/evaluate` + `/report` | `/ai/interview/question` + `/ai/interview/save` + `/ai/interview/report` |
 | `/ai/calendar/extract` | `/ai/calendar/parse` |
 | `/ai/resume/process` (마스킹) | `/ai/masking/draft` (1차만, 수정은 Backend) |
 
