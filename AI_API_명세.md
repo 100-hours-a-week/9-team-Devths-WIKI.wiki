@@ -35,14 +35,17 @@ Backend(Spring Boot)가 이 API들을 호출함
 | 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 | ⚡ 동기 |
 | 3 | `/ai/analyze` | POST | 분석 + 매칭도 | 📡 스트리밍 |
 | 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 | ⚡ 동기 |
-| 5 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
-| 6 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
-| 7 | `/ai/calendar/parse` | POST | 일정 정보 파싱 | ⚡ 동기 |
-| 8 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 | ⚡ 동기 |
+| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
+| 7 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
+| 8 | `/ai/calendar/parse` | POST | 일정 정보 파싱 | ⚡ 동기 |
+| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
 
-**총 8개 API**
+**총 9개 API**
 
 > 📌 **마스킹 수정**: 사용자가 프론트엔드에서 직접 수정 후 백엔드에서 최종 이미지 생성 (AI 불필요)
+> 
+> 📌 **모의 면접 변경점**: 꼬리 질문 맥락 파악을 위해 매 문답마다 개별 저장 (`/ai/interview/save`)
 
 ### 처리방식 설명
 
@@ -301,26 +304,44 @@ Backend(Spring Boot)가 이 API들을 호출함
 
 ## 4. 모의 면접
 
-> 💡 **새로운 방식:** 꼬리질문을 포함한 동적 질문 생성
-> - 꼬리질문은 DB 저장 없이 LLM에서 즉시 생성 (history 기반)
-> - 면접 종료 시 전체 Q&A를 일괄 전송하여 리포트 생성 + DB 저장
+> 💡 **핵심 흐름:**
+> - **일반 대화 모드**에서 **면접 모드로 전환** (별도 화면 아님)
+> - 면접 모드 시작 시 **"현재 면접 모드입니다"** 메시지 출력
+> - **인성/기술 선택 버튼** + **면접 종료하기 버튼** 표시
+> - 꼬리 질문 포함 **최대 5개 질문** → 5개 채우면 자동 종료
+> - 면접 종료 시 **"면접 모드가 종료되었습니다"** 메시지 출력 후 리포트 생성
+> - 리포트 출력 후 **일반 대화 모드로 복귀**
+>
+> 📌 **꼬리 질문 맥락 파악:** 매 문답 개별 DB 저장 → 꼬리질문 생성 시 DB에서 히스토리 조회
+>
+> 📌 **VectorDB RAG 활용:**
+> - 질문 생성 시 이력서/포트폴리오 임베딩 검색 → 관련 컨텍스트 제공
+> - 이전 면접 피드백 검색 → 약점 기반 질문 생성
+> - 리포트 생성 시 유사 면접 결과 검색 → 참조 데이터로 활용
+> - 리포트 생성 후 면접 결과 임베딩 저장 → 다음 면접에 활용
 
 ### 4.1 질문/꼬리질문 생성
 
 **Endpoint:** `POST /ai/interview/question`
 
-**용도:** 첫 질문 또는 꼬리질문 생성 (history 기반)
+**용도:** 첫 질문 또는 꼬리질문 생성 (DB에서 히스토리 조회 + VectorDB RAG 검색)
 
 **처리방식:** ⚡ **동기** - 질문 1개만 생성하므로 빠름
+
+**내부 처리:**
+1. VectorDB에서 이력서/포트폴리오 임베딩 검색 (RAG)
+2. VectorDB에서 이전 면접 피드백 검색 → 약점 패턴 파악
+3. DB에서 세션 히스토리 조회 (꼬리질문인 경우)
+4. LLM에 컨텍스트 + 히스토리 전달 → 질문 생성
 
 **Request (첫 질문):**
 ```json
 {
   "room_id": "room_001",
+  "session_id": "session_abc123",  // 면접 세션 ID (신규 생성됨)
   "interview_type": "technical",  // "personality", "technical"
   "resume_text": "이력서 텍스트...",
-  "posting_text": "채용공고 텍스트...",
-  "history": []  // 첫 질문은 빈 배열
+  "posting_text": "채용공고 텍스트..."
 }
 ```
 
@@ -328,15 +349,11 @@ Backend(Spring Boot)가 이 API들을 호출함
 ```json
 {
   "room_id": "room_001",
+  "session_id": "session_abc123",  // 기존 면접 세션 ID
   "interview_type": "technical",
   "resume_text": "이력서 텍스트...",
-  "posting_text": "채용공고 텍스트...",
-  "history": [
-    { "role": "assistant", "content": "React의 Virtual DOM이 뭐는가요?" },
-    { "role": "user", "content": "실제 DOM과 비교해서 변경된 부분만 업데이트하는 거예요" },
-    { "role": "assistant", "content": "프로젝트 경험에 대해 알려주세요" },
-    { "role": "user", "content": "결제 시스템 연동 프로젝트에서..." }
-  ]
+  "posting_text": "채용공고 텍스트..."
+  // history는 DB에서 session_id로 조회
 }
 ```
 
@@ -344,34 +361,71 @@ Backend(Spring Boot)가 이 API들을 호출함
 ```json
 {
   "success": true,
+  "question_id": "q_001",  // 생성된 질문 ID
   "question": "결제 시스템 연동 시 가장 어려웠던 부분은 무엇이었나요?",
   "is_followup": true,
   "question_number": 3
 }
 ```
 
-### 4.2 면접 평가 및 피드백
+### 4.2 Q&A 개별 저장
 
-**Endpoint:** `POST /ai/interview/report`
+**Endpoint:** `POST /ai/interview/save`
 
-**용도:** 면접 종료 시 전체 Q&A를 기반으로 답변 평가 및 피드백 제공
+**용도:** 사용자 답변 후 Q&A 쌍을 DB에 저장 (꼬리질문 맥락 유지용)
 
-**처리방식:** 📡 **스트리밍 (SSE)** - 리포트 내용을 실시간 전송
+**처리방식:** ⚡ **동기** - 단순 저장이므로 빠름
+
+> 📌 **호출 시점:** 사용자가 답변 입력 후 "다음" 또는 "제출" 버튼 클릭 시
 
 **Request:**
 ```json
 {
   "room_id": "room_001",
+  "session_id": "session_abc123",
+  "question_id": "q_001",
+  "question": "React의 Virtual DOM이 뭔가요?",
+  "answer": "실제 DOM과 비교해서 변경된 부분만 업데이트하는 거예요",
+  "is_followup": false,
+  "question_number": 1
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "qa_id": "qa_001",
+  "session_id": "session_abc123",
+  "saved_count": 1,  // 현재까지 저장된 Q&A 수
+  "max_questions": 5
+}
+```
+
+### 4.3 면접 평가 및 피드백
+
+**Endpoint:** `POST /ai/interview/report`
+
+**용도:** 면접 종료 시 **DB에 저장된 Q&A 기반**으로 평가 및 피드백 제공
+
+**처리방식:** 📡 **스트리밍 (SSE)** - 리포트 내용을 실시간 전송
+
+**내부 처리:**
+1. DB에서 session_id로 전체 Q&A 조회
+2. VectorDB에서 유사 면접 결과/피드백 검색 → 참조 데이터로 활용
+3. LLM에 Q&A + 참조 데이터 전달 → 리포트 생성
+4. 리포트 생성 후 면접 결과를 VectorDB에 임베딩 저장 (다음 면접에 활용)
+
+> 📌 **변경점:** `qa_list` 직접 전달 대신 `session_id`로 DB에서 조회
+
+**Request:**
+```json
+{
+  "room_id": "room_001",
+  "session_id": "session_abc123",
   "interview_type": "technical",
   "resume_text": "이력서 텍스트...",
   "posting_text": "채용공고 텍스트...",
-  "qa_list": [
-    { "question": "React의 Virtual DOM이 뭐는가요?", "answer": "실제 DOM과 비교해서...", "is_followup": false },
-    { "question": "diffing 알고리즘은 어떻게 동작하나요?", "answer": "이전 트리와 새 트리를 비교해서...", "is_followup": true },
-    { "question": "프로젝트 경험에 대해 알려주세요", "answer": "결제 시스템 연동 프로젝트에서...", "is_followup": false },
-    { "question": "가장 어려웠던 부분은?", "answer": "결제 모듈 연동 시...", "is_followup": true },
-    { "question": "팀워크 경험은 어땠습니까?", "answer": "팁원들과 의견 충돌이 있을 때...", "is_followup": false }
-  ],
   "ended_by": "auto"  // "auto" (5개 완료) 또는 "manual" (직접 종료)
 }
 ```
@@ -381,16 +435,21 @@ Backend(Spring Boot)가 이 API들을 호출함
 {
   "success": true,
   "room_id": "room_001",
+  "session_id": "session_abc123",
   
   "evaluations": [
     {
+      "qa_id": "qa_001",
       "question": "React의 Virtual DOM이 뭐는가요?",
+      "answer": "실제 DOM과 비교해서...",
       "score": 80,
       "good_points": ["Virtual DOM의 기본 개념을 잘 이해하고 있음"],
       "improvements": ["Reconciliation 알고리즘 설명 추가하면 좋음"]
     },
     {
+      "qa_id": "qa_002",
       "question": "diffing 알고리즘은 어떻게 동작하나요?",
+      "answer": "이전 트리와 새 트리를 비교해서...",
       "score": 75,
       "good_points": ["기본 동작 원리 이해"],
       "improvements": ["시간 복잡도 설명 추가"]
@@ -415,6 +474,31 @@ Backend(Spring Boot)가 이 API들을 호출함
     ]
   }
 }
+```
+
+### DB 스키마 (참고)
+
+**interview_sessions 테이블:**
+```sql
+- session_id (PK)
+- room_id
+- interview_type (personality/technical)
+- status (in_progress/completed)
+- created_at
+- ended_at
+- ended_by (auto/manual)
+```
+
+**interview_qa 테이블:**
+```sql
+- qa_id (PK)
+- session_id (FK)
+- question_id
+- question
+- answer
+- is_followup
+- question_number
+- created_at
 ```
 
 
@@ -811,7 +895,8 @@ POST /api/board/masking/apply (Backend - 동기)
 | 파일 임베딩 | **AI** (2번 API) | VectorDB |
 | 분석 결과 JSON | **Backend** (AI 응답 받아서) | MongoDB |
 | 채팅 메시지 | **Backend** (AI 응답 받아서) | MongoDB |
-| 면접 Q&A | **Backend** (면접 종료 시 일괄 저장) | MongoDB |
+| 면접 Q&A | **AI** (매 답변마다 개별 저장) | MongoDB |
+| 면접 결과 임베딩 | **Backend** (리포트 생성 후) | VectorDB |
 | 게시판 마스킹 파일 | **Backend** (AI 응답 받아서) | S3 |
 
 ### 2. 5번 채팅 API의 에이전트 흐름
@@ -837,22 +922,44 @@ Backend → User
 모든 외부 시스템(Google Calendar 등)은 Backend가 호출합니다.
 AI는 "어떤 Tool을 실행할지" 결정만 하고, 실제 실행은 Backend가 합니다.
 
-### 4. 4번 면접 API 2단계 호출
+### 4. 4번 면접 API 흐름 (일반 대화 → 면접 모드 전환)
 
 ```
-[면접 모드 선택] (인성/기술)
+[일반 대화 중]
+          ↓
+[면접 모드 시작] → session_id 생성
+          ↓
+"현재 면접 모드입니다" 메시지 출력
+          ↓
+[인성 면접] [기술 면접] [면접 종료하기] 버튼 표시
+          ↓
+[인성/기술 선택]
           ↓
 POST /ai/interview/question (첫 질문)
+  └─ VectorDB: 이력서/포트폴리오 RAG 검색
+  └─ VectorDB: 이전 면접 피드백 검색 (약점 기반)
+  └─ LLM: 질문 생성
           ↓
-[사용자 답변] → 프론트에서 Q&A 임시 저장
+[사용자 답변] → POST /ai/interview/save (Q&A DB 저장)
           ↓
-POST /ai/interview/question (꼬리질문 - history 포함)
+POST /ai/interview/question (꼬리질문)
+  └─ DB: 세션 히스토리 조회
+  └─ VectorDB: 관련 컨텍스트 RAG 검색
+  └─ LLM: 꼬리질문 생성
           ↓
 ... 반복 (최대 5개) ...
           ↓
-[면접 종료] → 전체 Q&A JSON 일괄 전송
+[면접 종료] (5개 완료 또는 면접 종료하기 버튼)
           ↓
-POST /ai/interview/report → 평가 + 피드백 + DB 저장
+"면접 모드가 종료되었습니다" 메시지 출력
+          ↓
+POST /ai/interview/report
+  └─ DB: 전체 Q&A 조회
+  └─ VectorDB: 유사 면접 결과 검색 (참조)
+  └─ LLM: 리포트 생성
+  └─ VectorDB: 면접 결과 임베딩 저장
+          ↓
+[리포트 출력] → [일반 대화 모드로 복귀]
 ```
 
 ### 5. API 흐름 요약
