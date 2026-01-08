@@ -168,23 +168,83 @@ RPS 산정(요청 수) 가정
 
 <br>
 
-### 3-2. 사용되는 CPU/메모리 계산
+### 3-2. 사용되는 CPU/메모리 계산(성능 추산)
+
+<details>
+<summary>분석 기준 및 공식</summary>
+<div markdown="1">
+
+1. 메모리 분석 공식(JVM 기준)
+    TotalProcessMemory 
+    = Heap + Metaspace + (ThreadStackSize×ThreadCount) + DirectMemory + CodeCache + OHS(Overhead)
+    
+2. CPU 점유 산정: 트래픽 기반 추산(요청량 기준)
+    - 초당 요청 수 * 요청당 CPU 소모량
+    - 총 CPU 소모 = (각 API의 RPS * 평균 처리 시간)의 총 합
+
+</div>
+</details>
 
 <br>
 
-- **JVM/Node/DB 캐시** 같은 “항상 차지하는 영역”이 결정
+### V1: 단일 인스턴스
 
-| 대분류 | 중분류 | CPU (피크 관점) | Memory |
-| --- | --- | --- | --- |
-| SpringBoot | App 프로세스 | 0.5~1 vCPU | 0.2~0.4GB |
-|  | JVM Non-Heap(메타/스택/코드캐시) | (위 포함) | **0.6~1.0GB** |
-|  | Heap | (위 포함) | **1.0~1.5GB** |
-| FastAPI | Uvicorn(1~2 worker) | 0.5 vCPU | **0.3~0.6GB** |
-| NextJS | Node | 0.5~1.5 vCPU | **0.8~1.5GB** |
-| MySQL | mysqld (버퍼풀 포함) | 0.5~1 vCPU | **1.0~1.5GB** |
-| Nginx | reverse proxy | - | 0.05~0.15GB |
-| OS/기타 | systemd/로그/page cache/도구 | - | **1.5~2.5GB** |
+- 목표 트래픽: DAU 200명, PCU 3명( +이벤트성 피크 100명 )
+- 구성: 웹서버 + 백엔드(Spring Boot) + AI 서버(fastAPI) + DB(MySQL)
 
+**컴포넌트 별 리소스 분석**
+
+Spring Boot 서버 
+
+- 특성: I/O 이 많고 객체 생성/삭제(GC 발생) 빈번, AI 응답으로 인한 긴 텍스트 다수 생성됨.
+- 메모리(참고: https://www.samsungsds.com/kr/insights/1232761_4627.html)
+    - Heap 메모리 (생성된 객체 + 문자열 풀)
+        - 트래픽 자체는 동시접속자 3~5정도로 낮음.
+        - 너무 작으면 GC자주 발생 → 성능 저하
+        - 응답 텍스트 전달 위해 여유공간 필요
+        
+        ⇒ 기본 최소 256MB / 여유 1GB 산정 
+        
+    - Metaspace (근거: https://docs.oracle.com/en/java/javase/17/gctuning/other-considerations.html)
+        - 로드 된 클래스 메타데이터, static 변수
+        - JVM 기본 초기 값12~20MB
+        - Spring Boot 시작시 약 5000개 이상의 클래스 로딩
+        
+        ⇒ 100MB 산정
+        
+    - Thread(Tomcat)(근거: https://tomcat.apache.org/tomcat-8.5-doc/config/http.html)
+        - 기본 200개, 개당 약 1MB(64bit JVM 기본 값)
+        - 피크 사용자 최대 100명이라고 가정, FastAPI와의 통신도 고려해 200개 스레드 유지
+        
+        ⇒ 총 200MB 산정 
+        
+    - Code Cache(근거: https://docs.oracle.com/javase/8/embedded/develop-apps-platforms/codecache.htm#A1099598)
+        - JIT 컴파일러 반환 Native 코드, 자주 실행되는 메서드 캐싱
+        - 기본 ~240MB
+    - Direct Memory(https://docs.oracle.com/javase/8/docs/api/java/nio/package-summary.html)
+        - 파일 입출력, 소켓 통신 시 힙을 거치지 않고 시스템 콜 하여 OS 메모리 직접 사용(NIO)
+        - 기본값 = 힙 크기와 동일
+        - 파일 업로드 빈번하지 않을 것으로 예상 및 로컬에 파일 저장하지 않음
+        - 따라서 작게 사용해도 문제 없을 것으로 예상
+        
+        ⇒ 총 128GB 산정
+        
+    - JVM Native Memory
+        - GC
+        - GIT
+        - JVM 내부 구조체
+        - Symbol table
+        - Compiler
+        
+        ⇒ 50~100MB
+        
+    
+    ⇒ 메모리 사용 총 합
+    
+
+FastAPI(AI Worker)(주요 병목 지점)
+
+- 특성: 외부 API를 호출하고, 응답을 기다리는 I/O Bound 작업 다수. 긴 텍스트 파싱 위해 CPU 사용
 <br>
 
 ### 3-3. 인스턴스 상세스펙 설계
