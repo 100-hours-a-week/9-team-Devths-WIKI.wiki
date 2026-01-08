@@ -155,53 +155,57 @@ ai_server/
 │   │   ├── settings.py            # 환경 설정
 │   │   └── llm_config.py          # LLM 설정
 │   │
-│   ├── api/
-│   │   ├── v1/
-│   │   │   ├── ocr.py             # /ai/ocr/extract
-│   │   │   ├── embed.py           # /ai/file/embed
-│   │   │   ├── analyze.py         # /ai/analyze
-│   │   │   ├── interview.py       # /ai/interview/*
-│   │   │   ├── chat.py            # /ai/chat
-│   │   │   ├── calendar.py        # /ai/calendar/parse
-│   │   │   └── masking.py         # /ai/masking/draft
-│   │   └── deps.py                # 의존성 주입
+│   ├── modules/                   # API 모듈 (기능별 분리)
+│   │   ├── ocr/
+│   │   │   ├── router.py          # /ai/ocr/extract
+│   │   │   └── service.py
+│   │   ├── embed/
+│   │   │   ├── router.py          # /ai/file/embed
+│   │   │   └── service.py
+│   │   ├── analyze/
+│   │   │   ├── router.py          # /ai/analyze
+│   │   │   └── service.py
+│   │   ├── interview/
+│   │   │   ├── router.py          # /ai/interview/*
+│   │   │   └── service.py
+│   │   ├── chat/
+│   │   │   ├── router.py          # /ai/chat
+│   │   │   └── service.py
+│   │   ├── calendar/
+│   │   │   ├── router.py          # /ai/calendar/parse
+│   │   │   └── service.py
+│   │   └── masking/
+│   │       ├── router.py          # /ai/masking/draft
+│   │       └── service.py
 │   │
-│   ├── services/
-│   │   ├── ocr_service.py         # OCR 비즈니스 로직
-│   │   ├── embedding_service.py   # 임베딩 처리
-│   │   ├── analysis_service.py    # 분석 로직
-│   │   ├── interview_service.py   # 면접 로직
-│   │   ├── chat_service.py        # 채팅/에이전트 로직
-│   │   ├── calendar_service.py    # 캘린더 파싱
-│   │   └── masking_service.py     # 마스킹 로직
-│   │
-│   ├── chains/
+│   ├── chains/                    # LangChain Chains
 │   │   ├── analyze_chain.py       # 분석 RAG Chain
 │   │   ├── interview_chain.py     # 면접 Chain
 │   │   └── chat_chain.py          # 채팅 RAG Chain
 │   │
-│   ├── graphs/
-│   │   ├── interview_graph.py     # 면접 Langgraph
-│   │   └── agent_graph.py         # 에이전트 Langgraph
+│   ├── graphs/                    # LangGraph Workflows
+│   │   ├── interview_graph.py     # 면접 워크플로우
+│   │   └── agent_graph.py         # 에이전트 워크플로우
 │   │
-│   ├── prompts/
-│   │   ├── analyze_prompts.py     # 분석 프롬프트
-│   │   ├── interview_prompts.py   # 면접 프롬프트
-│   │   ├── calendar_prompts.py    # 캘린더 프롬프트
-│   │   └── masking_prompts.py     # 마스킹 프롬프트
+│   ├── prompts/                   # 프롬프트 템플릿
+│   │   ├── analyze_prompts.py
+│   │   ├── interview_prompts.py
+│   │   ├── calendar_prompts.py
+│   │   └── masking_prompts.py
 │   │
-│   ├── tools/
-│   │   ├── calendar_tools.py      # 캘린더 Tool 정의
-│   │   └── resume_tools.py        # 이력서 Tool 정의
+│   ├── tools/                     # 에이전트 Tool 정의
+│   │   ├── calendar_tools.py
+│   │   └── resume_tools.py
 │   │
-│   ├── models/
-│   │   ├── schemas.py             # Pydantic 스키마
-│   │   └── responses.py           # API 응답 모델
+│   ├── schemas/                   # Pydantic 스키마
+│   │   ├── requests.py            # Request 모델
+│   │   └── responses.py           # Response 모델
 │   │
-│   └── utils/
-│       ├── ocr_utils.py           # OCR 유틸리티
-│       ├── vectordb_utils.py      # VectorDB 유틸리티
-│       └── streaming_utils.py     # SSE 스트리밍 유틸
+│   └── utils/                     # 유틸리티
+│       ├── ocr_utils.py
+│       ├── vectordb_utils.py
+│       ├── redis_utils.py         # Redis 연동
+│       └── streaming_utils.py     # SSE 스트리밍
 │
 ├── tests/
 │   └── ...
