@@ -170,17 +170,18 @@ API로 스레드가 묶일 때의 CPU 가정
 
 - **JVM/Node/DB 캐시** 같은 “항상 차지하는 영역”이 결정
 
-대분류 | 중분류 | CPU (피크 관점) | Memory
--- | -- | -- | --
-App 프로세스 | 1~2 vCPU | 0.2~0.4GB
-JVM Non-Heap(메타/스택/코드캐시) | (위 포함) | 0.6~1.0GB
-Heap | (위 포함) | 1.0~2.0GB
-Uvicorn(1~2 worker) | 0.5 vCPU | 0.3~0.6GB
-Node | 0.5~1.5 vCPU | 0.8~1.5GB
-mysqld (버퍼풀 포함) | 0.5~1.5 vCPU | 2.5~4.0GB
-reverse proxy | - | 0.05~0.15GB
-systemd/로그/page cache/도구 | - | 1.5~2.5GB
-외부 API 중계 | 0.5 vCPU | 0.2~0.6GB
+| 대분류 | 중분류 | CPU (피크 관점) | Memory |
+| --- | --- | --- | --- |
+| SpringBoot | App 프로세스 | 1~2 vCPU | 0.2~0.4GB |
+|  | JVM Non-Heap(메타/스택/코드캐시) | (위 포함) | **0.6~1.0GB** |
+|  | Heap | (위 포함) | **1.0~2.0GB** |
+| FastAPI | Uvicorn(1~2 worker) | 0.5 vCPU | **0.3~0.6GB** |
+| NextJS | Node | 0.5~1.5 vCPU | **0.8~1.5GB** |
+| MySQL | mysqld (버퍼풀 포함) | 0.5~1.5 vCPU | **2.5~4.0GB** |
+| Nginx | reverse proxy | - | 0.05~0.15GB |
+| OS/기타 | systemd/로그/page cache/도구 | - | **1.5~2.5GB** |
+| AI(vLLM) | **외부 API 중계** | 0.5 vCPU | **0.2~0.6GB** |
+
 
 
 - 읽기 성능은 버퍼 풀 크기에 아주 크게 좌우
