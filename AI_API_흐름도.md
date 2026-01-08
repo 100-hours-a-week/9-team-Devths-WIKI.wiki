@@ -43,8 +43,9 @@ sequenceDiagram
 ## 2. 이력서/포트폴리오 입력
 
 **사용 AI API:**
-- `POST /ai/ocr/extract` - OCR 텍스트 추출 (비동기)
-- `POST /ai/file/embed` - 임베딩 저장 (동기)
+- `POST /ai/ocr/extract` - OCR 텍스트 추출 + 임베딩 저장 (비동기, 내부에서 임베딩까지 처리)
+
+> 💡 **변경:** AI Server가 OCR 후 내부에서 직접 임베딩까지 처리 (Backend 재호출 불필요)
 
 ```mermaid
 sequenceDiagram
@@ -60,24 +61,29 @@ sequenceDiagram
     
     alt 파일/이미지인 경우
         Backend->>AIServer: 4. POST /ai/ocr/extract
+        Note over AIServer: type: "resume" 또는 "portfolio"<br/>user_id, document_id 포함
         Note over AIServer: 비동기 처리<br/>task_id 즉시 반환
         AIServer-->>Backend: 5. task_id 반환
+        
+        rect rgb(240, 248, 255)
+            Note over AIServer,VectorDB: [AI Server 내부 처리]
+            AIServer->>AIServer: 6. OCR 텍스트 추출
+            AIServer->>AIServer: 7. 텍스트 청킹
+            AIServer->>VectorDB: 8. 임베딩 생성 + 저장
+            VectorDB-->>AIServer: 9. 저장 완료
+        end
         
         loop 폴링
             Backend->>AIServer: GET /ai/task/{task_id}
             AIServer-->>Backend: status: processing / completed
         end
         
-        AIServer-->>Backend: 6. OCR 추출 결과 반환
+        AIServer-->>Backend: 10. 완료 (extracted_text + vector_id)
     end
     
-    Backend->>AIServer: 7. POST /ai/file/embed
-    Note over AIServer: type: "resume" 또는 "portfolio"
-    AIServer->>VectorDB: 8. 임베딩 저장
-    VectorDB-->>AIServer: 9. 저장 완료
-    AIServer-->>Backend: 10. 완료
-    Backend-->>Web: 11. 저장 완료 응답
-    Web-->>User: 12. 완료 메시지
+    Backend->>Backend: 11. PostgreSQL에 메타데이터 저장
+    Backend-->>Web: 12. 저장 완료 응답
+    Web-->>User: 13. 완료 메시지
 ```
 
 
@@ -86,8 +92,9 @@ sequenceDiagram
 ## 3. 채용공고 입력
 
 **사용 AI API:**
-- `POST /ai/ocr/extract` - OCR 텍스트 추출 (비동기, 파일인 경우)
-- `POST /ai/file/embed` - 임베딩 저장 (동기)
+- `POST /ai/ocr/extract` - OCR 텍스트 추출 + 임베딩 저장 (비동기, 내부에서 임베딩까지 처리)
+
+> 💡 **변경:** AI Server가 OCR 후 내부에서 직접 임베딩까지 처리 (Backend 재호출 불필요)
 
 ```mermaid
 sequenceDiagram
@@ -99,19 +106,39 @@ sequenceDiagram
 
     User->>Web: 1. 채용공고 입력 (파일/이미지/텍스트)
     Web->>Backend: 2. 채용공고 업로드 요청
+    Backend->>Backend: 3. S3에 파일 저장 (파일인 경우)
     
     alt 파일/이미지인 경우
-        Backend->>AIServer: 3. POST /ai/ocr/extract
-        AIServer-->>Backend: 4. 추출된 텍스트 반환
+        Backend->>AIServer: 4. POST /ai/ocr/extract
+        Note over AIServer: type: "job_posting"<br/>user_id, posting_id 포함
+        Note over AIServer: 비동기 처리<br/>task_id 즉시 반환
+        AIServer-->>Backend: 5. task_id 반환
+        
+        rect rgb(240, 248, 255)
+            Note over AIServer,VectorDB: [AI Server 내부 처리]
+            AIServer->>AIServer: 6. OCR 텍스트 추출
+            AIServer->>AIServer: 7. 텍스트 청킹
+            AIServer->>VectorDB: 8. 임베딩 생성 + 저장 (job_postings)
+            VectorDB-->>AIServer: 9. 저장 완료
+        end
+        
+        loop 폴링
+            Backend->>AIServer: GET /ai/task/{task_id}
+            AIServer-->>Backend: status: processing / completed
+        end
+        
+        AIServer-->>Backend: 10. 완료 (extracted_text + vector_id)
+    else 텍스트 직접 입력인 경우
+        Backend->>AIServer: 4. POST /ai/file/embed
+        Note over AIServer: type: "job_posting"
+        AIServer->>VectorDB: 5. 임베딩 저장
+        VectorDB-->>AIServer: 6. 저장 완료
+        AIServer-->>Backend: 7. 완료 (vector_id)
     end
     
-    Backend->>AIServer: 5. POST /ai/file/embed
-    Note over AIServer: type: "job_posting"
-    AIServer->>VectorDB: 6. 임베딩 저장 (job_postings collection)
-    VectorDB-->>AIServer: 7. 저장 완료
-    AIServer-->>Backend: 8. 완료
-    Backend-->>Web: 9. 저장 완료 응답
-    Web-->>User: 10. 완료 메시지
+    Backend->>Backend: 11. PostgreSQL에 메타데이터 저장
+    Backend-->>Web: 12. 저장 완료 응답
+    Web-->>User: 13. 완료 메시지
 ```
 
 ---
@@ -254,7 +281,7 @@ sequenceDiagram
     LLM-->>AIServer: 46. 리포트 결과 (스트리밍)
     AIServer-->>Backend: 47. 리포트 반환
     Backend->>DB: 48. 세션 상태 업데이트 (completed)
-    Backend->>VectorDB: 49. 면접 결과 임베딩 저장
+    AIServer->>VectorDB: 49. 면접 결과 임베딩 저장
     Backend-->>Web: 50. 리포트 응답 (스트리밍)
     Web-->>User: 51. 리포트 출력
     Web->>Web: 52. 일반 대화 모드로 복귀
@@ -504,8 +531,8 @@ sequenceDiagram
 
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
-| 1 | `/ai/ocr/extract` | POST | OCR/VLM 텍스트 추출 | 🔄 비동기 |
-| 2 | `/ai/file/embed` | POST | 파일 임베딩 저장 (type: resume/portfolio/job_posting) | ⚡ 동기 |
+| 1 | `/ai/ocr/extract` | POST | OCR 텍스트 추출 + 임베딩 저장 (내부 처리) | 🔄 비동기 |
+| 2 | `/ai/file/embed` | POST | 텍스트 직접 입력 시 임베딩 저장 (type: resume/portfolio/job_posting) | ⚡ 동기 |
 | 3 | `/ai/analyze` | POST | 분석 + 매칭도 (통합) | 📡 스트리밍 |
 | 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 (DB 히스토리 기반) | ⚡ 동기 |
 | 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 (꼬리질문 맥락 유지) | ⚡ 동기 |
@@ -514,6 +541,8 @@ sequenceDiagram
 | 8 | `/ai/calendar/parse` | POST | 캘린더 일정 파싱 (모달용) | ⚡ 동기 |
 | 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
 
+> 📌 **OCR 변경:** `/ai/ocr/extract`가 내부에서 임베딩까지 처리 (Backend 재호출 불필요)
+> 
 > 📌 **마스킹 수정**: 사용자가 프론트엔드에서 직접 수정 후 백엔드에서 처리 (AI 불필요)
 > 
 > 📌 **모의 면접 변경점**: 꼬리 질문 맥락 파악을 위해 매 문답마다 개별 저장 (`/ai/interview/save`)
@@ -523,8 +552,10 @@ sequenceDiagram
 | Endpoint | Method | 설명 | 호출하는 AI API |
 |----------|--------|------|----------------|
 | `/api/chat/rooms` | POST | 대화창 생성 | 없음 |
-| `/api/resume/upload` | POST | 이력서 업로드 | 1, 2 |
-| `/api/job-posting/upload` | POST | 채용공고 업로드 | 1, 2 |
+| `/api/resume/upload` | POST | 이력서 업로드 (파일) | 1 (내부에서 임베딩) |
+| `/api/resume/upload` | POST | 이력서 업로드 (텍스트) | 2 |
+| `/api/job-posting/upload` | POST | 채용공고 업로드 (파일) | 1 (내부에서 임베딩) |
+| `/api/job-posting/upload` | POST | 채용공고 업로드 (텍스트) | 2 |
 | `/api/analyze` | POST | 분석 요청 | 3 |
 | `/api/interview/session` | POST | 면접 세션 생성 | 없음 |
 | `/api/interview/question` | POST | 면접 질문/꼬리질문 요청 | 4 |
@@ -539,11 +570,12 @@ sequenceDiagram
 
 ### API 통합 내역
 
-> 📌 기존 API 통합 + 마스킹 단순화 + 면접 개별 저장 추가
+> 📌 기존 API 통합 + 마스킹 단순화 + 면접 개별 저장 추가 + **OCR 내부 임베딩**
 
 | 기존 API | 변경된 API |
 |----------|-----------|
-| `/ai/resume/embed` + `/ai/job-posting/embed` | `/ai/file/embed` (type으로 구분) |
+| `/ai/ocr/extract` → `/ai/file/embed` (2단계) | `/ai/ocr/extract` (1단계, 내부에서 임베딩) |
+| `/ai/resume/embed` + `/ai/job-posting/embed` | `/ai/file/embed` (type으로 구분, 텍스트 입력용) |
 | `/ai/analyze` + `/ai/matching` | `/ai/analyze` |
 | `/ai/interview/generate` + `/evaluate` + `/report` | `/ai/interview/question` + `/ai/interview/save` + `/ai/interview/report` |
 | `/ai/calendar/extract` | `/ai/calendar/parse` |
