@@ -146,7 +146,7 @@
 ## 5. 아키텍처 설계
 > **Why:** 모델과 서비스(Backend) 간의 결합도를 낮추고(Decoupling), 표준화된 인터페이스를 통해 확장성을 확보합니다.
 
-👉 **[상세 아키텍처 문서 보기](#)**
+👉 **[상세 아키텍처 문서 보기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/AI_%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98_%EC%84%A4%EA%B3%84)**
 
 ### 전체 아키텍처
 
