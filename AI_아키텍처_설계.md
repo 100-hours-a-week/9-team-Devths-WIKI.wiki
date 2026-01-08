@@ -62,7 +62,7 @@
 | **PostgreSQL** | 사용자 정보, 채팅방 메타데이터, 면접 세션 | Backend |
 | **MongoDB** | 분석 결과, 채팅 메시지 영구 저장 | Backend |
 | **ChromaDB** | 임베딩 벡터 저장 (VectorDB) | AI Server |
-| **Redis** | 실시간 대화 컨텍스트, LLM 응답 캐시, 비동기 Task 상태 | AI Server |
+| **Redis** | 실시간 대화 컨텍스트, LLM 응답 캐시, 비동기 Task 상태 | AI Server, Backend |
 | **S3** | 원본 파일, 마스킹된 이미지 | Backend |
 
 ### 설계 원칙
