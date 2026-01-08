@@ -19,6 +19,7 @@
 ### 시스템 설계
 > - [5. 아키텍처 설계](#5-아키텍처-설계)
 > - [6. 모델 API 설계](#6-모델-api-설계)
+> - [6.5 VectorDB 설계](#65-vectordb-설계)
 > - [7. Sequence Diagram](#7-sequence-diagram)
 > - [8. API 명세](#8-api-명세)
 > - [9. 성능 최적화](#9-성능-최적화)
@@ -241,6 +242,18 @@
 | text-embedding-004 | $0.00001 (1K 문자) | 1500 RPM | 임베딩 |
 
 > 📌 **비용 최적화:** Flash 우선 사용, 복잡한 분석만 Pro 사용
+
+### 6.5. VectorDB 설계
+
+👉 **[VectorDB Collection 설계 상세 보기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/AI_Vector-DB_%EC%84%A4%EA%B3%84)**
+
+| Collection | 저장 데이터 | 활용 시점 |
+|------------|------------|----------|
+| `resumes` | 이력서 + 포트폴리오 | 분석, 면접 질문 생성, RAG |
+| `job_postings` | 채용공고 | 분석, 면접 질문 생성 |
+| `analysis_results` | 분석/매칭 결과 | "이전 피드백 뭐였지?" RAG |
+| `interview_feedback` | 면접 Q&A + 평가 | 약점 기반 질문 생성 |
+| `chat_context` | 중요 대화 컨텍스트 | 맥락 유지 대화 |
 
 <br />
 
