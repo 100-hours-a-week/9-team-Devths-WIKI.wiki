@@ -280,6 +280,7 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 
 - `DISCORD_WEBHOOK_URL_ALL` : 전달할 채팅방
 - `application-test.yml` : 테스트를 위한 yaml 파일 설정
+- `S3`
 
 <br>
 **4-2-4.** 브랜치 보호
@@ -290,18 +291,186 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 **4-2-5. BE 파이프라인 설계** 
 
 ```
+name: Devths CI 파이프라인
 
-```
+on:
 
-**4-2-6. FE 파이프라인 설계** 
+  push:
+    branches:
+      - develop
+      - release
+      - main
 
-```
+env:
+  JAVA_VERSION: "21"
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  S3_BUCKET: ${{ secrets.S3_BUCKET }}
+  S3_PREFIX: ci/${{ github.repository }}/${{ github.ref_name }}/${{ timestamp }}_${{ github.sha }} #커밋 및 시간 기준 해시
 
-```
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+			
+			# 자바 설치
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
 
-**4-2-7. AI 파이프라인 설계** 
+      - name: Lint 수행
+        run: 린트 수행
 
-```
+  static_analysis:
+    name: static-analysis
+    runs-on: ubuntu-22.04
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: 정적 분석 진행
+        run : 정적 분석 도구 선정 후 진행
+
+  test:
+    name: test
+    runs-on: ubuntu-22.04
+    needs: [static_analysis]
+
+    # 통합테스트용 서비스 컨테이너
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+        # 테스트용 서비스이기에 노출되어도 문제 없음
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: app
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: 테스트 실행
+        env:
+          # ✅ 앱 설정에 맞춰 주입
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/app
+          SPRING_DATASOURCE_USERNAME: app
+          SPRING_DATASOURCE_PASSWORD: app
+        run: ./gradlew test
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: be-test-reports-${{ github.sha }}
+          path: |
+            build/reports/tests
+            build/test-results
+          if-no-files-found: ignore
+
+      - name: Upload coverage (JaCoCo)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: be-coverage-${{ github.sha }}
+          path: |
+            build/reports/jacoco
+          if-no-files-found: ignore
+
+  build:
+    name: build
+    runs-on: ubuntu-22.04
+    needs: [test] # 테스트 통과 후 빌드
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+			
+			# 이미 테스트 진행했기에 패스
+      - name: Build (jar)
+        run: ./gradlew build -x test
+
+      # AWS 인증 
+      - name: CAWS 인증
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # JAR을 S3 업로드
+      - name: JAR을 S3 업로드
+        run: |
+          set -euo pipefail
+          DEST="s3://${S3_BUCKET}/${S3_PREFIX}/artifacts/jar"
+          mkdir -p /tmp/jars
+
+          # build/libs/*.jar 업로드 (여러 개일 수 있어 for 처리)
+          shopt -s nullglob
+          files=(build/libs/*.jar)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No jar found in build/libs"
+            exit 1
+          fi
+
+          for f in "${files[@]}"; do
+            aws s3 cp "$f" "${DEST}/$(basename "$f")" --only-show-errors
+          done
+
+  notify-discord:
+    runs-on: ubuntu-22.04
+    needs: build
+    if: always()
+    steps:
+      - name: Discord 빌드 알림
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK_BACK_URL }}
+          title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 새로운 PR이 올라왔습니다!"
+          description: |
+            **제목**: ${{ github.event.pull_request.title }}
+            **작성자**: ${{ github.event.pull_request.user.login }}
+            **브랜치**: `${{ github.event.pull_request.base.ref }}`←`${{ github.event.pull_request.head.ref }}`
+
+            **📊 빌드 결과**:
+            - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
+
+            **🔗 링크**:
+            - [PR 확인하기](${{ github.event.pull_request.html_url }})
+
+          color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
+          username: GitHub PR Bot
+          avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
+
 
 ```
 
