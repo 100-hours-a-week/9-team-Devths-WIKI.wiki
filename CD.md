@@ -40,7 +40,7 @@
 
 ### 2.1.2. 후보 기술
 
-GitHub Actions ([https://docs.github.com/ko/enterprise-server@3.14/actions/tutorials/store-and-share-data](https://docs.github.com/ko/enterprise-server@3.14/actions/tutorials/store-and-share-data)) 
+1. GitHub Actions ([https://docs.github.com/ko/enterprise-server@3.14/actions/tutorials/store-and-share-data](https://docs.github.com/ko/enterprise-server@3.14/actions/tutorials/store-and-share-data)) 
 
 - CI 워크플로우 실행 중에 생성되는 데이터를 같은 워크플로우 내의 다른 Job과 공유하거나, 실행 완료 후 다운로드할 수 있음
 - 장점
@@ -53,7 +53,7 @@ GitHub Actions ([https://docs.github.com/ko/enterprise-server@3.14/actions/tutor
 
 ⇒ CD를 위한 저장소로는 부적합
 
-AWS S3
+2. AWS S3
 
 - AWS의 객체 스토리지 서비스
 - 장점
@@ -66,7 +66,7 @@ AWS S3
 
 ⇒ 현재 사용 구조 및 추후 AWS 인프라 내에서의 확장을 고려하여 가장 적절하다 판단.
 
-Jfrog Artifatory
+3. Jfrog Artifatory
 
 - 범용 artifact Repository 솔루션(파일, 패키지, 라이브러리, 컨테이너 이미지 등 관리 가능)
 - 장점
@@ -78,7 +78,7 @@ Jfrog Artifatory
 
 ⇒ 규모에 맞지 않는 과도한 서비스
 
-Sonatype Nexus Repository Manager([https://help.sonatype.com/en/sonatype-nexus-repository.html](https://help.sonatype.com/en/sonatype-nexus-repository.html))
+4. Sonatype Nexus Repository Manager([https://help.sonatype.com/en/sonatype-nexus-repository.html](https://help.sonatype.com/en/sonatype-nexus-repository.html))
 
 - 소프트웨어 라이브러리, 의존성, 아티팩트 저장 관리 가능한 시스템(Java 생태계 중심)
 - 장점
@@ -99,7 +99,7 @@ Sonatype Nexus Repository Manager([https://help.sonatype.com/en/sonatype-nexus-r
 
 ### 2.2.2. 후보군
 
-Commit SHA
+1. Commit SHA
 
 - Git의 커밋 해시값을 그대로 버전 명으로 사용
 - 장점
@@ -109,7 +109,7 @@ Commit SHA
     - 순서 및 시점 파악 불가
     - 낮은 가독성
 
-Semantic Versioning(SemVer)
+2. Semantic Versioning(SemVer)
 
 - `Major.Minor.Patch` 형식의 전통적 버저닝 방법(예: 0.1.2 버전)
 - 장점
@@ -117,7 +117,7 @@ Semantic Versioning(SemVer)
 - 단점
     - 자동화 어려움: 매 배포마다 Major, Minor,Patch 중 어떤 버전 업인지에 따라 수동으로 구분지어주거나, 복잡한 스크립트 작성 필요
 
-Timestamp
+3. Timestamp
 
 - 빌드된 날짜와 시간을 버전명으로 사용
 - 장점
@@ -126,7 +126,7 @@ Timestamp
 - 단점
     - 코드 추적 어려움: 어떤 코드를 기반으로 빌드했는지 알수 없음
 
-최종 결정: Hybrid 전략
+4. **최종 결정**: Hybrid 전략
 
 - `{YYYYMMDD_HHmmss}-{SHA}.{확장자}` 구조로 작성
 - 장점
@@ -147,7 +147,7 @@ Timestamp
 
 비용 추정은 t3.medium 서울리전 기준
 
-선택적 운영
+1. 선택적 운영
 
 - 운영 배포 직전, QA 필요시에만 수동으로 인스턴스를 시작하고, 검증 후 수동으로 중지하는 방식
 - 장점
@@ -159,12 +159,12 @@ Timestamp
 
 ⇒ 극 초기 배포시, 스테이징 서버에서 테스트가 거의 없는 경우 선택 가능. 정기 배포, 수시 배포 사이클이 완성되면 완전 자동화로 전환 가능
 
-On-Demand(상시 운영)
+2. On-Demand(상시 운영)
 
 - 운영 서버와 비슷한 구조로 즉시 테스트 가능하나, 많은 비용 발생
 - 비용 추정: 약 $37
 
-On-Demand + Scheduler(Time-based)
+3. On-Demand + Scheduler(Time-based)
 
 - 업무시간, 배포 이전 시간에만 켜두고, 이 외 시간은 자동으로 끄는 방식
 - 사용 시간만큼 과금으로 비용 절약 가능.
@@ -172,7 +172,7 @@ On-Demand + Scheduler(Time-based)
 - 밤, 주말 시간 배포 필요 시 수동 작동 필요
 - 비용 추정: 약 $11(온디멘드 대비 약 70% 절감)
 
-Spot Instance
+4. Spot Instance
 
 - AWS 스팟 인스턴스를 사용하여 비슷한 인프라를 저가에 켜두는 방식
 - 상시 운영으로 즉시 테스트 가능
@@ -180,7 +180,7 @@ Spot Instance
 - ASG와 연동하여 자동 복구 가능(Spot Instance로 구성된 ASG 생성)
 - 비용 추정: 약 $11(온디벤드 대비 약 70% 절감)
 
-임시 환경 구축
+5. 임시 환경 구축
 
 - `Dev` → `Release` PR 생성을 트리거로 임시 서버를 생성 후 배포.
 - 완벽한 격리 환경에서 테스트 가능 및 비용 극단적 절약
@@ -196,12 +196,12 @@ Spot Instance
 
 ## **2.4. Rollback 전략**
 
-개발 서버: 수동 롤백
+1. 개발 서버: 수동 롤백
 
 - 디버깅 환경 보존을 위해 상태를 유지 할 필요가 있음
 - 개발 단계에서는 이전 버전으로 롤백 후 다시 확인하는 것 보다 버그 수정 후 커밋하여 재 배포하고 확인하는것이 효율적
 
-스테이징 서버: Hybrid
+2. 스테이징 서버: Hybrid
 
 - 배포 실패 시 자동 롤백
     - 운영과 동일한 배포 / 롤백 스크립트의 작동을 확인해야 함
@@ -209,7 +209,7 @@ Spot Instance
 - 기능 결함 시 수동 롤백
     - 배포에는 문제 없으나, 기능에 문제가 있는 경우 테스트 및 개발자 확인 후 수동 롤백 및 핫픽스 배포
 
-운영서버: 자동 롤백(+ 수동 트리거)
+3. 운영서버: 자동 롤백(+ 수동 트리거)
 
 - 문제 발생 시 서버 다운타임 최소화 위해 직전 배포로 자동 롤백
 - 숨은 로직 에러 발생시 대응을 위한 수동 트리거는 필요
