@@ -232,8 +232,8 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 
 <details>
   <summary> 이미지 확인 </summary>
-    <img width="1614" height="832" alt="image" src="https://github.com/user-attachments/assets/ade05f61-fc17-4198-a266-1661f54f1e34" />
-    <img width="1608" height="826" alt="image" src="https://github.com/user-attachments/assets/cfdb6a50-dd33-4066-933d-80957217b40c" />
+    <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/ade05f61-fc17-4198-a266-1661f54f1e34" />
+    <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/cfdb6a50-dd33-4066-933d-80957217b40c" />
 </details>
 
 - 매번 빌드를 진행할때마다 속도가 매우 느리기에 어떤 것이 문제인가 확인을 해보았더니, Gradle과 같은 의존성 설치에서 4분 40초가 걸리는 모습을 확인할 수 있음
