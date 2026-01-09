@@ -32,7 +32,7 @@
 <br>
 
 **4. 운영 환경과 개발 환경의 분리 미흡**
-<img width="1000" height="500" alt="image" src="https://github.com/user-attachments/assets/e94b2a13-7c37-4750-bfd9-d07f02f99784" />
+<img width="773" height="399" alt="image" src="https://github.com/user-attachments/assets/306b3712-9248-4768-b4f2-95eab82a8ad5" />
 
 
 - 기존에는 `GitHub Flow` 로서, main과 feat 만으로 운영하여 훨씬 간단하지만 빠르게 수정 배포할 수 있는 전략을 사용함.
@@ -74,7 +74,7 @@
 > 도구 선정의 기준은 `GitHub 통합성, 속도, 비용, 보안 모델`
 > 
 
-<img width="1800" height="1288" alt="image" src="https://github.com/user-attachments/assets/33edeae4-0303-467a-8e3c-5d625714c8b0" />
+<img width="776" height="549" alt="image" src="https://github.com/user-attachments/assets/d1f56140-f39d-4408-bfa5-12bbbbfa73b6" />
 
 > CI/CD 도구 점유율 [[Jetbrain 참고 링크](https://blog.jetbrains.com/ko/teamcity/2024/01/how-to-choose-cicd-tool/)]
 GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
@@ -313,7 +313,7 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 
 알림 서비스 비교
 
-<img width="1618" height="899" alt="image" src="https://github.com/user-attachments/assets/7298d5d5-c202-4e01-a08a-695ffa576531" />
+<img width="770" height="433" alt="image" src="https://github.com/user-attachments/assets/5826faad-00fd-481d-a77a-fae13e61d8df" />
 
 > 요즘IT(월간 PV 100만, MAU 46만, 뉴스레터 8만5천.) 매거진 내 발췌 (2025.09.18 기준)
 예외적으로 현재 사용중인 디스코드를 추가하여, 협업용 메신저툴 비교
