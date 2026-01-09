@@ -276,6 +276,7 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 - 서비스 컨테이너는 `YAML` 파일 내에 사용할 이미지와 버전만 명시하면 됩니다. GitHub가 관리하는 관리형 서비스를 활용함으로써 인프라 운영 부담을 최소화하고 비즈니스 로직 검증에 집중할 수 있습니다.
 
 <br>
+
 **4-2-3.** GitHub Secrets **환경 설정 구성**
 
 - `DISCORD_WEBHOOK_URL_ALL` : 전달할 채팅방
@@ -284,11 +285,13 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 - `BUCKET_NAME` : S3버킷 이름
 
 <br>
+
 **4-2-4.** 브랜치 보호
 
 - `develop`, `release`, `main` 에서 “Require status checks to pass” 활성화
 
 <br>
+
 **4-2-5. BE 파이프라인 설계** 
 
 ```
