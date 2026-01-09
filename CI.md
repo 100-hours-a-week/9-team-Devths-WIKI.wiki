@@ -280,7 +280,8 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 
 - `DISCORD_WEBHOOK_URL_ALL` : 전달할 채팅방
 - `application-test.yml` : 테스트를 위한 yaml 파일 설정
-- `S3`
+- `AWS_REGION` : 지역
+- `BUCKET_NAME` : S3버킷 이름
 
 <br>
 **4-2-4.** 브랜치 보호
@@ -377,7 +378,7 @@ jobs:
 
       - name: 테스트 실행
         env:
-          # ✅ 앱 설정에 맞춰 주입
+          # 앱 설정에 맞춰 주입
           SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/app
           SPRING_DATASOURCE_USERNAME: app
           SPRING_DATASOURCE_PASSWORD: app
