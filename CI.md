@@ -45,8 +45,8 @@
 ## **2. CI 파이프라인 다이어그램**
 
 ### **2-1. Git Flow 브랜치 전략 다이어그램 및 CI 파이프라인 전체 흐름도**
-<img width="1125" height="1405" alt="image" src="https://github.com/user-attachments/assets/30e9dee0-11c4-4c0c-80e2-cf0441875c01" />
 
+<img width="701" height="873" alt="image" src="https://github.com/user-attachments/assets/fa9e9134-1776-4f7f-b1bd-989ae2228ea0" />
 
 - Git Flow 기반으로 **feature → develop → Release(Staging) → main** 순으로 PR과 머지를 진행
 - 각 단계에서 **Lint → Unit/Integration Test → Build → Artifact 저장 → Discord 알림**으로 CI를 진행
