@@ -231,7 +231,7 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 **4-2-1. 속도를 빠르게 만들기 위한 캐싱**
 
 <details>
-  <summary> 이미지 확인 </summary>
+  <summary> 실제 이미지 확인 </summary>
     <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/ade05f61-fc17-4198-a266-1661f54f1e34" />
     <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/cfdb6a50-dd33-4066-933d-80957217b40c" />
 </details>
@@ -335,6 +335,8 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 | 포함 내용 | 빌드 상태, 실행한 브랜치, 커밋 메시지, 워크플로우 링크 |
 | 실패 시 조치 | - |
 
+<br>
+
 **5-2-1. 알림 메시지 포맷 및 예시**
 
 ```yaml
@@ -353,6 +355,7 @@ Triggered by [개발자명]
 2025. 12. 18. 오후 7:47
 ```
 
+<br>
 **5-2-2. CI 파이프라인 알림 구성**
 
 - 빌드/테스트 결과에 따라 **Discord 알림을** 자동 생성
