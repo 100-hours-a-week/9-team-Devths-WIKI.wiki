@@ -1,8 +1,6 @@
 ## ERDCloud
 👉 [ERDCloud 링크](https://www.erdcloud.com/d/NyT4nhhqhXwbhRFQP)
 
-## 공통 사항
-
 - 테이블명 및 컬럼명: snake_case, 영문 소문자
 - 기본키(PK): `id BIGINT AUTO_INCREMENT NOT NULL`
 - 외래키(FK): `[참조테이블명]_id BIGINT NOT NULL`로 작성, FK 제약 조건 명시
@@ -19,11 +17,58 @@
 - M:N(다대다) 연관 관계 : 별도의 매핑 테이블을 추가
     - JPA 구현의 복잡성 고려, 복합키가 아닌 대리키 방식 사용
 
+## 공통
+
+### s3_attachments
+
+<img width="933" height="334" alt="erd_s3_attachments" src="https://github.com/user-attachments/assets/d7825aac-82ba-4fa0-a7b5-741598081dbe" />
+
+`s3_attachments` 테이블: S3에 업로드한 파일들의 메타데이터가 저장되는 테이블
+
+**컬럼**
+
+- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NOT NULL`
+- `ref_type`: 해당 첨부파일을 참조하는 도메인, `VARCHAR`, `NOT NULL`
+    - `Index(ref_type, ref_id, sort_order)` → 특정 게시글/채팅에 첨부된 파일 조회 및 정렬 인덱스
+- `ref_id`: 해당 도메인의 PK, `BIGINT`, `NULL`
+- `s3_key`: 파일이 저장된 S3 경로, `VARCHAR`, `NOT NULL`
+- `mime_type`: 파일의 유형, `VARCHAR`, `NOT NULL`
+- `category`: 파일의 카테고리(이력서, 포트폴리오 등), `VARCHAR`, `NULL`
+- `file_size`: 파일의 용량(Byte 단위), `BIGINT`, `NOT NULL`
+- `sort_order`: 파일 첨부 순서, `TINYINT`, `NOT NULL`, `DEFAULT 0`
+- `created_at`: 파일 첨부 시각, `DATETIME`, `NOT NULL`
+- `is_deleted`: 첨부파일 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
+- `deleted_at`: 첨부파일 삭제 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
+
+### async_tasks
+
+<img width="992" height="250" alt="erd_async_tasks" src="https://github.com/user-attachments/assets/cf8590a4-1ceb-4aa1-ae26-8a3fef8a8864" />
+
+`async_tasks` 테이블: 사용자가 실행한 비동기 작업의 처리 상태를 관리하는 테이블
+
+**연관 관계**
+
+`users` : `async_tasks` = 1 : N
+
+**컬럼**
+
+- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+- `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`, `UNIQUE(user_id, interest)`
+- `task_type`: 비동기 작업 종류(OCR, MASKING 등), `VARCHAR`, `NOT NULL`
+- `reference_id`: 비동기 처리 중인 파일의 ID, `BIGINT`, `NOT NULL`
+- `status`: 비동기 처리 진행 상태, `VARCHAR`, `NOT NULL`
+    - `Index(status, is_notified, updated_at)` → 비동기 작업 완료 알림 처리용 인덱스
+- `result`: 분석 결과 임시 저장용 컬럼, `JSON`, `NULL`
+- `created_at`: 작업 요청 일시, `DATETIME`, `NOT NULL`
+- `updated_at`: 작업 상태 변경 일시, `DATETIME`, `NOT NULL`
+- `is_notified`: 작업 완료 알림 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
+
 ## 회원
 
 ### users
 
-<img width="795" height="243" alt="erd_users" src="https://github.com/user-attachments/assets/47e5e83c-2bbf-499c-a510-2057b28a7e6c" />
+<img width="875" height="253" alt="erd_users" src="https://github.com/user-attachments/assets/e50174cd-f8ac-4fd8-97e9-ed3561ac44b2" />
 
 `users` 테이블: 구글 OAuth2로 우리 서비스에 가입한 회원의 정보를 저장하는 테이블
 
@@ -34,20 +79,18 @@
     - 중복 가입을 방지
 - `nickname`: 우리 서비스에서 사용할 닉네임, `VARCHAR`, `NOT NULL`, `UNIQUE`
     - 중복 닉네임을 방지
-- `profile_image_url`: 우리 서비스에서 사용할 프로필 사진, `VARCHAR`, `NULL`, `DEFAULT NULL`
-    - S3에 업로드 한 URL을 저장
 - `role`: 회원의 권한, `VARCHAR`, `NOT NULL`, `DEFAULT 'USER'`
     - 권한 테이블 분리 대신 컬럼을 추가해 구현 복잡도 낮춤
 - `created_at`: 가입 일시, `DATETIME`, `NOT NULL`
 - `updated_at`: 회원정보 수정 일시, `DATETIME`, `NOT NULL`
-- `is_deleted`: 회원 탈퇴 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
+- `is_withdraw`: 회원 탈퇴 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
     - Soft Delete 구현을 위한 Flag
-- `deleted_at`: 회원 탈퇴 일시, `DATETIME`, `NULL`, `DEFAULT 0`
+- `withdraw_at`: 회원 탈퇴 일시, `DATETIME`, `NULL`, `DEFAULT 0`
     - Soft Delete 구현을 위한 Flag 및 삭제 정책에 활용
 
 ### user_stats
 
-<img width="651" height="116" alt="erd_user_stats" src="https://github.com/user-attachments/assets/2f5f4eb0-e0f5-4a37-bce4-efc54812bf7b" />
+<img width="833" height="143" alt="erd_user_stats" src="https://github.com/user-attachments/assets/f585103b-4f3f-4dfa-8a46-2337a4a731b0" />
 
 `user_stats` 테이블: 회원의 팔로워/팔로잉 수를 저장하는 테이블 → 추후 게시글 수, 댓글 수 등으로 확장 가능
 
@@ -65,7 +108,7 @@
 
 ### user_interests
 
-<img width="661" height="101" alt="erd_user_interests" src="https://github.com/user-attachments/assets/921e9432-bd9c-4975-a02b-85fdfac01e5b" />
+<img width="808" height="119" alt="erd_user_interests" src="https://github.com/user-attachments/assets/e49694e3-e24f-49f6-b9ca-c17de8a92e98" />
 
 `user_interests` 테이블: 회원가입/회원정보 수정 화면에서 설정한 개인별 관심 분야를 저장하는 테이블
 
@@ -85,7 +128,7 @@
 
 ### follows
 
-<img width="991" height="123" alt="erd_follows" src="https://github.com/user-attachments/assets/7cfaad51-6b3a-4e2b-ba5a-7031f6b42754" />
+<img width="961" height="151" alt="erd_follows" src="https://github.com/user-attachments/assets/6d02842e-463b-400e-9693-581fb9dc2964" />
 
 `follows` 테이블: 회원 간 팔로우 정보를 저장하는 테이블
 
@@ -108,7 +151,7 @@
 
 ### social_accounts
 
-<img width="1189" height="229" alt="erd_social_accounts" src="https://github.com/user-attachments/assets/a72cb432-f05a-4ac5-bc0c-a3e622ead6f5" />
+<img width="1235" height="234" alt="erd_social_accounts" src="https://github.com/user-attachments/assets/59be41dd-55b3-4c58-9451-95a1167388b0" />
 
 `social_accounts` 테이블: 회원의 소셜 로그인 정보를 저장하는 테이블 → 추후 소셜 로그인 방식 추가를 고려
 
@@ -134,7 +177,7 @@
 
 ### user_tokens
 
-<img width="748" height="168" alt="erd_user_tokens" src="https://github.com/user-attachments/assets/5618916a-0583-41f5-a198-1d043a0afd1e" />
+<img width="917" height="198" alt="erd_user_tokens" src="https://github.com/user-attachments/assets/cf3a9f03-1451-46cd-b0b3-99857b2e63ec" />
 
 `user_tokens` 테이블: 회원이 우리 서비스에서 발급받은 리프레쉬 토큰을 저장하는 테이블
 
@@ -159,7 +202,7 @@
 
 ### calendar_events
 
-<img width="816" height="355" alt="erd_calendar_events" src="https://github.com/user-attachments/assets/bc9b8317-89ca-430f-aa43-1cbae647126f" />
+<img width="801" height="369" alt="erd_calendar_events" src="https://github.com/user-attachments/assets/90e8ecd1-5c4b-40a9-8186-cfca79d36394" />
 
 `calendar_events` 테이블: 구글 캘린더 API와 연동, 사용자의 일정 내용을 저장하는 테이블
 
@@ -192,7 +235,7 @@
 
 ### event_tags
 
-<img width="630" height="103" alt="erd_event_tags" src="https://github.com/user-attachments/assets/a2a0262b-6949-4a1b-88bb-c94edde7aee5" />
+<img width="659" height="107" alt="erd_event_tags" src="https://github.com/user-attachments/assets/4da6b000-48f3-4d8f-8637-6c3ff5e36ee6" />
 
 `event_tags` 테이블: 캘린더에 등록된 일정과 해당 일정의 태그를 매핑하는 테이블
 
@@ -209,7 +252,7 @@
 
 ### event_reminders
 
-<img width="894" height="191" alt="erd_event_reminders" src="https://github.com/user-attachments/assets/98c676db-806e-480a-a3f3-8d61cde6e49d" />
+<img width="792" height="200" alt="erd_event_reminders" src="https://github.com/user-attachments/assets/c1d52185-d77d-4f0e-b5f3-643d095d903b" />
 
 `event_reminders` 테이블: 캘린더의 등록된 일정의 알림 정보가 저장되는 테이블
 
@@ -232,7 +275,7 @@
 
 ### todos
 
-<img width="736" height="190" alt="erd_todos" src="https://github.com/user-attachments/assets/a6d6aeb9-cfbc-460c-88f5-39281b163833" />
+<img width="707" height="202" alt="erd_todos" src="https://github.com/user-attachments/assets/1599b6c0-7a6d-4e5c-9101-c3b047a34393" />
 
 `todos` 테이블: 사용자의 To-Do 정보가 저장되는 테이블
 
@@ -257,7 +300,7 @@
 
 ### posts
 
-<img width="937" height="312" alt="erd_posts" src="https://github.com/user-attachments/assets/9c7bd97f-4db7-4219-b550-916b7a6dff4f" />
+<img width="803" height="321" alt="erd_posts" src="https://github.com/user-attachments/assets/9195eb9c-3195-4723-8bd7-c91fe67f5390" />
 
 `posts` 테이블: 게시글 정보가 저장되는 테이블
 
@@ -269,8 +312,9 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(user_id, is_deleted)` → 내가 작성한 글 조회 쿼리 최적화용 인덱스
+    - `Index(user_id, is_deleted, created_at, id)` → 내가 작성한 글 조회 쿼리 최적화용 인덱스
 - `title`: 게시글 제목, `VARCHAR`, `NOT NULL`
+    - `Full text Index(title, content)` → 제목 및 내용 검색 최적화용 인덱스
 - `content`: 게시글 내용, `LONGTEXT`, `NOT NULL`
     - 게시글 본문(마크다운)을 저장하기 위해 `LONGTEXT` 채택
 - `like_count`: 좋아요수, `INT UNSIGNED`, `NOT NULL`, `DEFAULT 0`
@@ -286,14 +330,24 @@
 - `created_at`: 게시글 작성 시각, `DATETIME`, `NOT NULL`
 - `updated_at`: 게시글 수정 시각, `DATETIME`, `NOT NULL`
 - `is_deleted`: 게시글 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
-    - `Index(is_deleted, title)` → 제목 검색 쿼리 최적화용 인덱스
-    - `Index(is_deleted, created_at DESC)` → 최신순 조회(기본 피드) 쿼리 최적화용 인덱스
-    - `Index(is_deleted, like_count DESC)` → 인기글 조회 쿼리 최적화용 인덱스
+    - `Index(is_deleted, created_at, id)` → 최신순 조회(기본 피드) 쿼리 최적화용 인덱스
+    - `Index(is_deleted, like_count, id)` → 인기글 조회 쿼리 최적화용 인덱스
 - `deleted_at`: 게시글 수정 시각, `DATETIME`, `NULL`, `DEFAULT NULL`
+
+**❓게시글 목록 조회의 쿼리의 `WHERE`절은 대부분 `is_deleted = 0`을 사용한다. 게시판에는 해당 조건에 부합하는 미삭제 게시글이 훨씬 더 많을 텐데, 카디널리티(또는 선택도)가 낮은 `is_deleted` 컬럼을 복합 인덱스의 선행으로 두면 옵티마이저가 사용하지 않아 오히려 해당 인덱스로 인한 삽입/수정 비용과 메모리 오버헤드만 늘어나는 것 아닌가?**
+
+- 인덱스가 `(created_at, id)`라면 옵티마이저는 매번 테이블에 접근해 `is_deleted=0`인지 확인해야 함
+    - 만약 삭제된 데이터가 많아진다면 `LIMIT` 조건을 만족하기 위해 추가적인 스캔이 발생
+    - `WHERE`절에서 상수로 고정되는 `is_deleted` 컬럼이 인덱스에 선행으로 추가되면 그 후행 컬럼들은 물리적인 정렬 순서를 보장받을 수 있음
+    - 즉, `is_deleted=0`인 구간에서 `LIMIT` 개수만큼 바로 가지고 올 수 있는 것
+    - 옵티마이저는 cost 기반으로 실행 계획을 수립 → 해당 인덱스를 사용할 것이라고 예상
+- 또한 게시글은 조회 빈도가 작성/수정/삭제 빈도보다 압도적으로 높은 전형적인 **Read-Intensive** 도메인
+- 쓰기 시 발생하는 미세한 인덱스 갱신 비용보다, 다수의 사용자가 페이지네이션을 호출할 때 발생하는 조회 효율의 이득이 훨씬 크다고 판단
+- 서비스 초기(게시글의 삭제 비율이 매우 작을 때)에는 추가 스캔 거의 없이 LIMIT를 만족하므로 `(created_at, id)`가 더 이득이거나 비슷한 수준이지만, 추후 확장을 고려했을 때에는 `(is_deleted, created_at, id)`가 적절하다고 판단
 
 ### post_tags
 
-<img width="739" height="111" alt="erd_post_tags" src="https://github.com/user-attachments/assets/69269eed-c629-4a92-9574-16a17004733d" />
+<img width="760" height="114" alt="erd_post_tags" src="https://github.com/user-attachments/assets/bfce60a6-a783-4807-aa37-0d8bc1917a5b" />
 
 `post_tags` 테이블: 게시글과 해당 게시글의 태그를 매핑하는 테이블
 
@@ -312,31 +366,9 @@
     - 추후 태그 기능 고도화 시 정규화를 통한 확장 가능
     - `Index(tag_name)` → 원하는 태그의 글만 조회하는 쿼리 최적화용 인덱스
 
-### post_attachments
-
-<img width="612" height="134" alt="erd_post_attachments" src="https://github.com/user-attachments/assets/2a77bf09-b9f2-4690-89d8-7268b3ecb0d4" />
-
-`post_attachments` 테이블: 게시글에 첨부된 파일 정보가 저장되는 테이블
-
-**연관 관계**
-
-`posts` : `post_attachments` = 1 : N
-
-**컬럼**
-
-- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
-- `post_id`: `posts` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(post_id, sort_order)` → 게시글에 첨부된 파일을 순서대로 조회하기 위한 쿼리 최적화용 인덱스
-- `original_name`: 사용자가 첨부한 실제 파일명, `VARCHAR`, `NOT NULL`
-    - UX 관점 → 사용자가 파일을 다시 다운로드하거나, UI에 파일 이름을 띄워줄 때는 원래 파일명으로 보여야 함
-- `file_url`: 실제 파일이 저장된 S3의 전체 경로, `VARCHAR`, `NOT NULL`
-- `mime_type`: 첨부 파일의 형식, `VARCHAR`, `NOT NULL`
-    - 프론트엔드 최적화 → 클라이언트가 파일을 다운로드하기 전 적절한 아이콘/뷰어를 띄워줄 수 있게 함
-- `file_size`: 첨부 파일 크기, `BIGINT`, `NOT NULL`
-
 ### comments
 
-<img width="1026" height="257" alt="erd_comments" src="https://github.com/user-attachments/assets/8030ec06-153a-4a0f-a4b6-334bf33f0902" />
+<img width="725" height="271" alt="erd_comments" src="https://github.com/user-attachments/assets/7526c079-084b-451b-917e-4201c26e729e" />
 
 `comments` 테이블: 게시글에 작성된 댓글 및 답글 정보가 저장되는 테이블
 
@@ -352,7 +384,9 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `post_id`: `posts` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(post_id, parent_id ASC, created_at ASC)` → 게시물에 작성된 댓/답글 조회 쿼리 최적화용 인덱스
+    - `Index(post_id, is_deleted, parent_id, created_at, id, user_id)` → 게시물에 작성된 댓글 목록 조회 쿼리 최적화용 커버링 인덱스
+    - `Index(parent_id, is_deleted, created_at, id, user_id)` → 게시물에 작성된 답글 목록 조회 쿼리 최적화용 커버링 인덱스
+    - 댓/답글 내용은 목록에서 id로 바로 가져 옴
 - `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
 - `parent_id`: `comments` 테이블을 참조하는 외래키(FK), `BIGINT`, `NULL`, `DEFAULT NULL`
     - **원댓글**이라는 의미를 명확하게 하기 위해 별도의 네이밍 사용
@@ -366,7 +400,7 @@
 
 ### likes
 
-<img width="727" height="113" alt="erd_likes" src="https://github.com/user-attachments/assets/4921b54c-5d95-45e2-a410-44a0162b1390" />
+<img width="748" height="115" alt="erd_likes" src="https://github.com/user-attachments/assets/f48353b0-573c-4ea8-a514-b8fb12ea9e26" />
 
 `likes` 테이블: 게시물의 좋아요 정보가 저장되는 테이블
 
@@ -387,7 +421,7 @@
 
 ### ai_chat_rooms
 
-<img width="1230" height="272" alt="erd_ai_chat_rooms" src="https://github.com/user-attachments/assets/854652fe-0302-4ca2-b040-5b0b0cc9ecf2" />
+<img width="868" height="244" alt="erd_ai_chat_rooms" src="https://github.com/user-attachments/assets/f6c456cb-6434-445f-81c6-7d041ecc9500" />
 
 `ai_chat_rooms` 테이블: AI 챗봇과의 채팅방 정보가 저장되는 테이블
 
@@ -399,7 +433,7 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(user_id, is_deleted, updated_at DESC)` → 사용자의 삭제되지 않은 채팅방을 최신순으로 조회하는 쿼리를 최적화하는 용도의 인덱스
+    - `Index(user_id, is_deleted, updated_at)` → 사용자의 삭제되지 않은 채팅방을 최신순으로 조회하는 쿼리를 최적화하는 용도의 인덱스
 - `room_uuid`: AI 서버 및 벡터 DB와 공유할 고유 키, `VARCHAR`, `NOT NULL`, `UNIQUE`
     - 임베딩 벡터의 메타데이터에 해당 키가 들어감
 - `title`: AI 요약으로 들어가는 채팅방 제목, `VARCHAR`, `NULL`, `DEFAULT NULL`
@@ -410,7 +444,7 @@
 
 ### ai_chat_messages
 
-<img width="1018" height="206" alt="erd_ai_chat_messages" src="https://github.com/user-attachments/assets/8cbc9867-1820-4100-88ec-410991c78c13" />
+<img width="1102" height="215" alt="erd_ai_chat_messages" src="https://github.com/user-attachments/assets/d1d295ca-bd5f-4080-b30a-9e5539f6075c" />
 
 `ai_chat_messages` 테이블: 사용자가 챗봇과 나눈 메시지들이 저장되는 테이블
 
@@ -422,7 +456,7 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `room_id`: `ai_chat_rooms` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(room_id, id ASC)` → 특정 방의 대화 흐름(순서) 복원을 최적화하는 인덱스
+    - `Index(room_id, id)` → 특정 방의 대화 흐름(순서) 복원을 최적화하는 인덱스
     - `created_at`이 아닌 `id`를 인덱스로 사용한 이유 → 유니크한 값이 보장되어 정렬 불일치 문제 방지
 - `role`: 채팅 메시지를 보낸 주체, `VARCHAR`, `NOT NULL`
 - `content`: 채팅 내용, `LONGTEXT`, `NOT NULL`
@@ -431,38 +465,11 @@
 - `type`: 메시지의 종류, `VARCHAR`, `NOT NULL`
 - `metadata`: 챗봇 응답의 메타 데이터, `JSON`, `NULL`, `DEFAULT NULL`
 
-### ai_chat_attachments
-
-<img width="688" height="229" alt="erd_ai_chat_attachments" src="https://github.com/user-attachments/assets/9aa70942-f1da-4f0b-b7a6-4b31b1605178" />
-
-`ai_chat_attachments` 테이블: AI 채팅에 사용자가 첨부한 파일들의 정보가 저장되는 테이블
-
-**연관 관계**
-
-`ai_chat_messages` : `ai_chat_attachments` = 1 : N
-
-**컬럼**
-
-- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
-- `room_id`: `ai_chat_rooms` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(room_id)` → 채팅방별 첨부파일 조회 성능 최적화용 인덱스
-- `message_id`: `ai_chat_messages` 테이블을 참조하는 외래키(FK), `BIGINT`, `NULL`, `DEFAULT NULL`
-    - `Index(message_id)` → 메시지별 첨부파일 조회 성능 최적화용 인덱스
-- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NULL`, `DEFAULT NULL`
-- `file_url`: 파일이 저장된 S3 경로, `VARCHAR`, `NULL`, `DEFAULT NULL`
-- `type`: 파일의 확장자, `VARCHAR`, `NULL`, `DEFAULT NULL`
-- `category`: 첨부 파일의 카테고리(이력서, 포트폴리오, 채팅 첨부 등등), `VARCHAR`, `NOT NULL`
-- `raw_text`: 입력 텍스트, `LONGTEXT`, `NULL`, `DEFAULT NULL`
-- `file_size`: 파일의 용량(Byte 단위), `BIGINT`, `NOT NULL`
-- `created_at`: 파일 첨부 시각, `DATETIME`, `NOT NULL`
-- `is_deleted`: 첨부파일 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
-- `deleted_at`: 첨부파일 삭제 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
-
 ### ai_chat_interview
 
-<img width="863" height="204" alt="erd_ai_chat_interview" src="https://github.com/user-attachments/assets/d7c2c467-2b63-420f-9a12-de1924b12811" />
+<img width="929" height="215" alt="erd_ai_chat_interview" src="https://github.com/user-attachments/assets/8cf0919c-cd7d-44fd-a7b4-bb7019bdbfda" />
 
-`ai_chat_interview` 테이블: AI의 모의 면접 세션에 관한 정보가 저장되는 테이블
+`ai_chat_interview` 테이블: AI의 모의 면접 세션의 상태와 진행 정보가 저장되는 테이블
 
 **연관 관계**
 
@@ -483,7 +490,7 @@
 
 ### notifications
 
-<img width="1175" height="340" alt="erd_notifications" src="https://github.com/user-attachments/assets/634b895a-8178-4ead-b521-0145fb6e12f5" />
+<img width="898" height="357" alt="erd_notifications" src="https://github.com/user-attachments/assets/c4b8a89e-32db-4595-a74b-d930d68e0fb9" />
 
 `notifications` 테이블: 서비스에서 제공되는 알림 정보가 저장되는 테이블
 
@@ -498,7 +505,7 @@
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `recipient_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
     - **알림을 받는 사람**이라는 의미를 명확하게 하기 위해 별도의 네이밍 사용
-    - `Index(recipient_id, created_at DESC)` → 알림 센터 목록 조회용 인덱스
+    - `Index(recipient_id, created_at)` → 알림 센터 목록 조회용 인덱스
     - `Index(recipient_id, is_read)` → 알림 읽음 처리 최적화용 인덱스
 - `sender_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NULL`
     - **알림을 보낸 사람**이라는 의미를 명확하게 하기 위해 별도의 네이밍 사용
@@ -515,7 +522,7 @@
 
 ### fcm_tokens
 
-<img width="936" height="264" alt="erd_fcm_tokens" src="https://github.com/user-attachments/assets/4ba348de-77ec-4e3e-8859-2959406b8a87" />
+<img width="919" height="257" alt="erd_fcm_tokens" src="https://github.com/user-attachments/assets/d0657723-e93e-48ae-aa95-876e4fb9f74e" />
 
 `fcm_tokens` 테이블: 실시간 푸시 알림을 위한 사용자의 기기 정보가 저장되는 테이블
 
@@ -527,7 +534,7 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(user_id)` → 사용자 검색 최적화용 인덱스
+    - `Index(user_id)` → 사용자별 기기 토큰 조회용 인덱스
 - `token`: 푸시 알림 발송을 위한 FCM 단말기 토큰, `VARCHAR`, `NOT NULL`, `UNIQUE`
 - `device_type`: 플랫폼별 payload 분기를 위한 기기 타입, `VARCHAR`, `NOT NULL`
 - `device_id`: 특정 기기 식별을 위한 고유값(UUID), `VARCHAR`, `NOT NULL`
@@ -542,7 +549,7 @@
 
 ### chat_rooms
 
-<img width="1090" height="307" alt="erd_chat_rooms" src="https://github.com/user-attachments/assets/ef0116e7-3211-4f62-8c2a-b93563b54ec4" />
+<img width="974" height="323" alt="erd_chat_rooms" src="https://github.com/user-attachments/assets/f069fd95-f3fe-41a2-8bfd-770d2266b79f" />
 
 `chat_rooms` 테이블: 현재 생성되어 있는 개인/그룹 채팅방의 정보가 저장되는 테이블
 
@@ -550,15 +557,14 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `type`: 채팅방 타입 구분용, `VARCHAR`, `NOT NULL`
-    - `Index(type, current_count DESC)` → 인기 탭 채팅방 조회 쿼리 최적화용 인덱스
+    - `Index(type, is_deleted, current_count, id)` → 인기 채팅방 조회 쿼리 최적화용 인덱스
+    - `Index(type, is_deleted, last_message_at, id)` → 참여 채팅방 조회 쿼리 최적화용 인덱스
 - `title`: 채팅방 제목, `VARCHAR`, `NULL`
-- `cover_image_url`: 채팅방 커버 이미지, `VARCHAR`, `NULL`
 - `tag`: 채팅방 태그, `VARCHAR`, `NULL`
     - `Index(tag)` → 채팅방 태그 검색 최적화용 인덱스
 - `current_count`: 현재 채팅방 인원, `INT UNSIGNED`, `NOT NULL`, `DEFAULT 1`
 - `last_message_content`: 마지막으로 수신한 메시지, `TEXT`, `NULL`
 - `last_message_at`: 마지막으로 메시지를 수신한 시각, `DATETIME`, `NULL`
-    - `Index(last_message_at DESC)` → 사용자가 참여 중인 개인, 그룹 채팅방 조회 쿼리 최적화용 인덱스
 - `invite_code`: 초대 코드, `VARCHAR`, `NOT NULL`, `UNIQUE`
 - `created_at`: 방 생성일, `DATETIME`, `NOT NULL`
 - `is_deleted`: 방 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
@@ -566,7 +572,7 @@
 
 ### chat_members
 
-<img width="862" height="196" alt="erd_chat_members" src="https://github.com/user-attachments/assets/7853b6e7-a470-41e5-bcd3-95f8bbcdc88e" />
+<img width="971" height="222" alt="erd_chat_members" src="https://github.com/user-attachments/assets/949b75e3-d835-474d-8caf-c99f97ebbd35" />
 
 `chat_members` 테이블: 채팅방에 대한 사용자별 참여 정보가 저장되는 테이블
 
@@ -590,7 +596,7 @@
 
 ### chat_messages
 
-<img width="747" height="215" alt="erd_chat_messages" src="https://github.com/user-attachments/assets/0c12d904-017f-4f28-bb63-3f1e4c553040" />
+<img width="801" height="242" alt="erd_chat_messages" src="https://github.com/user-attachments/assets/6d6b5abd-e29a-41a5-b13f-0b8a961a3026" />
 
 `chat_messages` 테이블: 채팅방에서 주고받은 메시지 정보가 저장되는 테이블
 
@@ -604,7 +610,7 @@
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `room_id`: `chat_rooms` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(room_id, id DESC)` → 가장 최근 메시지 불러오기 최적화용 인덱스
+    - `Index(room_id, is_deleted, id)` → 채팅방 입장 시 이전 메시지 불러오기 최적화용 인덱스
     - `created_at` 대신 `id`로 정렬 → 메시지 생성 순서 보장 가능 + 유니크
 - `sender_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NULL`
     - **메시지를 보낸 사람**이라는 의미를 명확하게 하기 위해 별도의 네이밍 사용
@@ -615,30 +621,9 @@
 - `is_deleted`: 메시지 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
 - `deleted_at`: 메시지 삭제 시각, `DATETIME`, `NULL`, `DEFAULT NULL`
 
-### chat_attachments
-
-<img width="691" height="218" alt="erd_chat_attachments" src="https://github.com/user-attachments/assets/1480e274-799c-45dd-a5cf-2006aa459482" />
-
-**연관 관계**
-
-`chat_messages` : `chat_attachments` = 1 : N
-
-**컬럼**
-
-- `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
-- `message_id`: `chat_messages` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
-    - `Index(message_id)` → 메시지별 첨부파일 조회 성능 최적화용 인덱스
-- `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NOT NULL`
-- `file_url`: 파일이 저장된 S3 경로, `VARCHAR`, `NOT NULL`
-- `type`: 파일의 유형, `VARCHAR`, `NOT NULL`
-- `file_size`: 파일의 용량(Byte 단위), `BIGINT`, `NOT NULL`
-- `created_at`: 파일 첨부 시각, `DATETIME`, `NOT NULL`
-- `is_deleted`: 첨부파일 삭제 여부, `BOOLEAN`, `NOT NULL`, `DEFAULT FALSE`
-- `deleted_at`: 첨부파일 삭제 일자, `DATETIME`, `NULL`, `DEFAULT NULL`
-
 ### chat_search_history
 
-<img width="859" height="123" alt="erd_chat_search_history" src="https://github.com/user-attachments/assets/a216b36b-9693-40ba-bbbe-9f32aa17859c" />
+<img width="821" height="146" alt="erd_chat_search_history" src="https://github.com/user-attachments/assets/e9cc5fd6-de5a-4bb1-8da9-89da081d6007" />
 
 `chat_search_history` 테이블: 사용자의 채팅방 검색 기록을 저장하는 테이블
 
@@ -651,6 +636,7 @@
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
 - `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`, `UNIQUE(user_id, keyword)`
     - 복합 유니크 인덱스 → 중복 저장 방지(Upsert)
-    - `Index(user_id, created_at DESC)` → 사용자 최근 검색어 조회 최적화용 인덱스
+    - `Index(user_id, created_at)` → 사용자 최근 검색어 조회 최적화용 인덱스
+    - 커버링 인덱스 고려 : `Index(user_id, created_at, keyword)`
 - `keyword`: 검색 키워드, `VARCHAR`, `NOT NULL`
 - `created_at`: 검색 시점, `DATETIME`, `NOT NULL`
