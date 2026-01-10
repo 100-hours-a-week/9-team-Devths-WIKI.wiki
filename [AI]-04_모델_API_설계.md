@@ -22,6 +22,9 @@
 
 ## 1. OCR 텍스트 추출 + 임베딩
 
+> **사용처:** 대화 시작 시 이력서/포트폴리오/채용공고를 파일(PDF, 이미지)로 업로드할 때 텍스트 추출 및 VectorDB 임베딩 저장
+> 게시판에 파일 업로드 시 이력서/포트폴리오/채용공고를 파일(PDF, 이미지)로 업로드할 때 텍스트 추출 및 VectorDB 임베딩 저장
+
 <details>
 <summary><b>1.1 API | Endpoint</b></summary>
 
@@ -142,6 +145,8 @@ sequenceDiagram
 
 ## 2. 임베딩 저장
 
+> **사용처:** 대화 시작 시 이력서/포트폴리오/채용공고를 **텍스트로 직접 입력**할 때 VectorDB에 임베딩 저장 
+
 <details>
 <summary><b>2.1 API | Endpoint</b></summary>
 
@@ -234,6 +239,8 @@ sequenceDiagram
 ---
 
 ## 3. 분석 및 매칭도
+
+> **사용처:** 이력서와 채용공고를 입력한 후 **"분석하기" 버튼 클릭** 시 강점/약점 분석 + 매칭 점수 산출
 
 <details>
 <summary><b>3.1 API | Endpoint</b></summary>
@@ -335,6 +342,8 @@ sequenceDiagram
 
 ## 4. 모의 면접 - 질문 생성
 
+> **사용처:** 면접 모드에서 **인성/기술 면접 선택 후 첫 질문 생성** 및 사용자 답변 후 **꼬리질문 생성**
+
 <details>
 <summary><b>4.1 API | Endpoint</b></summary>
 
@@ -422,6 +431,8 @@ sequenceDiagram
 ---
 
 ## 5. 모의 면접 - Q&A 저장
+
+> **사용처:** 면접 진행 중 **사용자 답변 입력 후 Q&A 쌍을 DB에 저장** (꼬리질문 맥락 유지용)
 
 <details>
 <summary><b>5.1 API | Endpoint</b></summary>
@@ -520,6 +531,8 @@ sequenceDiagram
 ---
 
 ## 6. 모의 면접 - 평가 및 피드백
+
+> **사용처:** 면접 종료 시 (5개 질문 완료 또는 직접 종료) **전체 Q&A 기반 평가 리포트 생성**
 
 <details>
 <summary><b>6.1 API | Endpoint</b></summary>
@@ -646,6 +659,8 @@ sequenceDiagram
 ---
 
 ## 7. 대화 처리 (RAG + 에이전트)
+
+> **사용처:** 일반 대화, 취업 관련 질문, **캘린더 CRUD ("일정 추가해줘")** 등 챗봇의 모든 대화 처리
 
 <details>
 <summary><b>7.1 API | Endpoint</b></summary>
@@ -784,6 +799,8 @@ sequenceDiagram
 
 ## 8. 캘린더 일정 파싱
 
+> **사용처:** 캘린더 화면에서 **일정 추가 모달**에 채용공고 파일/텍스트 입력 시 회사명, 전형 일정 자동 추출
+
 <details>
 <summary><b>8.1 API | Endpoint</b></summary>
 
@@ -879,6 +896,8 @@ sequenceDiagram
 ---
 
 ## 9. 게시판 첨부파일 마스킹
+
+> **사용처:** 게시판에서 **게시글 작성 시 첨부파일 업로드** 시 이름, 전화번호, 이메일 등 개인정보 자동 마스킹
 
 <details>
 <summary><b>9.1 API | Endpoint</b></summary>
