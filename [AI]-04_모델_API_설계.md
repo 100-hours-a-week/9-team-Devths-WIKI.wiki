@@ -4,19 +4,19 @@
 
 ---
 
-## 📚 API 목록 요약
+## API 목록 요약
 
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
-| 1 | `/ai/ocr/extract` | POST | OCR 텍스트 추출 + 임베딩 저장 | 🔄 비동기 |
-| 2 | `/ai/file/embed` | POST | 텍스트 직접 입력 시 임베딩 저장 | ⚡ 동기 |
-| 3 | `/ai/analyze` | POST | 분석 + 매칭도 | 📡 스트리밍 |
-| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 | ⚡ 동기 |
-| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 | ⚡ 동기 |
-| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 | 📡 스트리밍 |
-| 7 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) | 📡 스트리밍 |
-| 8 | `/ai/calendar/parse` | POST | 일정 정보 파싱 | ⚡ 동기 |
-| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| 1 | `/ai/ocr/extract` | POST | OCR 텍스트 추출 + 임베딩 저장 |  비동기 |
+| 2 | `/ai/file/embed` | POST | 텍스트 직접 입력 시 임베딩 저장 |  동기 |
+| 3 | `/ai/analyze` | POST | 분석 + 매칭도 |  스트리밍 |
+| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 |  동기 |
+| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 |  동기 |
+| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 |  스트리밍 |
+| 7 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) |  스트리밍 |
+| 8 | `/ai/calendar/parse` | POST | 일정 정보 파싱 |  동기 |
+| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 |  비동기 |
 
 ---
 
@@ -29,7 +29,7 @@
 |------|------|
 | **Endpoint** | `POST /ai/ocr/extract` |
 | **용도** | 이미지나 PDF에서 텍스트를 추출하고 내부에서 임베딩까지 처리 |
-| **처리방식** | 🔄 **비동기** (파일 크기에 따라 시간 소요) |
+| **처리방식** | **비동기** (파일 크기에 따라 시간 소요) |
 
 </details>
 
@@ -149,7 +149,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/file/embed` |
 | **용도** | 텍스트를 직접 입력한 경우 VectorDB에 임베딩하여 저장 |
-| **처리방식** | ⚡ **동기** (텍스트만 처리하므로 빠름) |
+| **처리방식** | **동기** (텍스트만 처리하므로 빠름) |
 
 </details>
 
@@ -242,7 +242,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/analyze` |
 | **용도** | 이력서/채용공고 분석 + 매칭도까지 한번에 처리 |
-| **처리방식** | 📡 **스트리밍 (SSE)** |
+| **처리방식** | **스트리밍 (SSE)** |
 
 </details>
 
@@ -342,7 +342,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/interview/question` |
 | **용도** | 첫 질문 또는 꼬리질문 생성 |
-| **처리방식** | ⚡ **동기** |
+| **처리방식** | **동기** |
 
 </details>
 
@@ -430,7 +430,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/interview/save` |
 | **용도** | 사용자 답변 후 Q&A 쌍을 DB에 저장 (꼬리질문 맥락 유지용) |
-| **처리방식** | ⚡ **동기** (단순 저장이므로 빠름) |
+| **처리방식** | **동기** (단순 저장이므로 빠름) |
 
 </details>
 
@@ -528,7 +528,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/interview/report` |
 | **용도** | 면접 종료 시 DB에 저장된 Q&A 기반으로 평가 및 피드백 제공 |
-| **처리방식** | 📡 **스트리밍 (SSE)** |
+| **처리방식** | **스트리밍 (SSE)** |
 
 </details>
 
@@ -654,7 +654,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/chat` |
 | **용도** | 일반 대화 + RAG 기반 문서 검색 + 에이전트 Tool 실행 |
-| **처리방식** | 📡 **스트리밍 (SSE)** |
+| **처리방식** | **스트리밍 (SSE)** |
 
 </details>
 
@@ -791,7 +791,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/calendar/parse` |
 | **용도** | 캘린더 모달에서 파일/텍스트를 분석하여 일정 정보 추출 |
-| **처리방식** | ⚡ **동기** (간단한 파싱 작업) |
+| **처리방식** | **동기** (간단한 파싱 작업) |
 
 </details>
 
@@ -887,7 +887,7 @@ sequenceDiagram
 |------|------|
 | **Endpoint** | `POST /ai/masking/draft` |
 | **용도** | 게시글 작성 시 첨부파일에서 개인정보 자동 감지 및 1차 마스킹 |
-| **처리방식** | 🔄 **비동기** (VLM 처리 시간 소요) |
+| **처리방식** | **비동기** (VLM 처리 시간 소요) |
 
 </details>
 
@@ -1022,5 +1022,202 @@ sequenceDiagram
 | `404` | 리소스 없음 |
 | `429` | Rate Limit 초과 |
 | `500` | 서버 내부 오류 |
+
+</details>
+
+---
+
+## 비동기 처리 폴링 엔드포인트
+
+<details>
+<summary><b>GET /ai/task/{task_id}</b></summary>
+
+| 항목 | 내용 |
+|------|------|
+| **Endpoint** | `GET /ai/task/{task_id}` |
+| **용도** | 비동기 처리 작업의 상태 조회 및 결과 확인 |
+| **처리방식** | **동기** - 즉시 응답 |
+
+**Path Parameters:**
+- `task_id` (string, required): 작업 ID
+
+**Response (처리 중):**
+```json
+{
+  "task_id": "task_abc123",
+  "status": "processing",
+  "progress": 65,
+  "message": "OCR 처리 중..."
+}
+```
+
+**Response (완료):**
+```json
+{
+  "task_id": "task_abc123",
+  "status": "completed",
+  "result": { ... }
+}
+```
+
+**Response (실패):**
+```json
+{
+  "task_id": "task_abc123",
+  "status": "failed",
+  "error": {
+    "code": "OCR_ERROR",
+    "message": "파일 형식을 인식할 수 없습니다."
+  }
+}
+```
+
+**Status 값:**
+- `processing`: 처리 중
+- `completed`: 완료
+- `failed`: 실패
+
+**폴링 권장 사항:**
+- 초기 폴링 간격: 1초
+- 최대 대기 시간: 300초 (5분)
+- 지수 백오프: 실패 시 간격을 점진적으로 증가 (1초 → 2초 → 4초 → 8초)
+
+</details>
+
+---
+
+## 공통 사항
+
+<details>
+<summary><b>인증/인가</b></summary>
+
+**Backend → AI Server 인증:**
+- **방식:** API Key 기반 인증
+- **Header:** `X-API-Key: {api_key}`
+- **설정:** 환경 변수 또는 설정 파일에서 관리
+
+**예시:**
+```http
+POST /ai/analyze HTTP/1.1
+Host: ai-server.example.com
+Content-Type: application/json
+X-API-Key: your-api-key-here
+```
+
+</details>
+
+<details>
+<summary><b>타임아웃 설정</b></summary>
+
+**동기 API:**
+- 타임아웃: 30초
+- 재시도: 없음
+
+**비동기 API:**
+- 초기 요청 타임아웃: 5초
+- 폴링 타임아웃: 2초
+- 최대 대기 시간: 300초 (5분)
+
+**스트리밍 API:**
+- 연결 타임아웃: 300초 (5분)
+- 청크 간 최대 대기 시간: 30초
+- 연결 끊김 시 자동 재연결 권장
+
+</details>
+
+<details>
+<summary><b>Rate Limiting</b></summary>
+
+**기본 제한:**
+- 동기 API: 100 requests/min
+- 비동기 API: 50 requests/min
+- 스트리밍 API: 20 connections/min
+
+**헤더 응답:**
+```
+X-RateLimit-Limit: 100
+X-RateLimit-Remaining: 95
+X-RateLimit-Reset: 1640995200
+```
+
+**Rate Limit 초과 시:**
+- HTTP 429 응답
+- `Retry-After` 헤더 포함 (초 단위)
+
+</details>
+
+---
+
+## 헷갈리기 쉬운 포인트
+
+<details>
+<summary><b>1. AI가 저장하고 Backend가 저장하는 것</b></summary>
+
+| 데이터 | 누가 저장? | 어디에? |
+|--------|----------|---------|
+| 파일 임베딩 | **AI** | VectorDB |
+| 분석 결과 JSON | **Backend** (AI 응답 받아서) | MongoDB |
+| 채팅 메시지 | **Backend** (AI 응답 받아서) | MongoDB |
+| 면접 Q&A | **AI** (매 답변마다 개별 저장) | MongoDB |
+| 면접 결과 임베딩 | **AI** (리포트 생성 후) | VectorDB |
+| 게시판 마스킹 파일 | **Backend** (AI 응답 받아서) | S3 |
+
+</details>
+
+<details>
+<summary><b>2. 채팅 API의 에이전트 흐름</b></summary>
+
+```
+Backend → AI: POST /ai/chat (메시지)
+           ↓
+AI: tool_used 응답 (get_schedule)
+           ↓
+Backend: Google Calendar 조회
+           ↓
+Backend → AI: POST /ai/chat (tool_result)
+           ↓
+AI: 최종 응답 ("이번 주 일정이에요!")
+           ↓
+Backend → User
+```
+
+</details>
+
+<details>
+<summary><b>3. AI가 Backend API 호출하는 경우</b></summary>
+
+**없습니다!**
+
+모든 외부 시스템(Google Calendar 등)은 Backend가 호출합니다.
+AI는 "어떤 Tool을 실행할지" 결정만 하고, 실제 실행은 Backend가 합니다.
+
+</details>
+
+<details>
+<summary><b>4. 면접 API 흐름</b></summary>
+
+```
+[일반 대화 중]
+          ↓
+[면접 모드 시작] → session_id 생성
+          ↓
+"현재 면접 모드입니다" 메시지 출력
+          ↓
+[인성/기술 선택]
+          ↓
+POST /ai/interview/question (첫 질문)
+          ↓
+[사용자 답변] → POST /ai/interview/save (Q&A 저장)
+          ↓
+POST /ai/interview/question (꼬리질문)
+          ↓
+... 반복 (최대 5개) ...
+          ↓
+[면접 종료]
+          ↓
+POST /ai/interview/report (리포트 생성)
+          ↓
+[일반 대화 모드로 복귀]
+```
 
 </details>
