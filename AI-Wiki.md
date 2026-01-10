@@ -28,9 +28,9 @@
 > - [[AI] 99. 최종 통합 회고]([AI]-99_최종_통합_회고) - 단계 8
 
 ### 기술 의사결정 (ADR)
-> - [[AI] ADR 001-005](ADR/[AI]-ADR_001-005) - SSE, JSON, ChromaDB, Polling, 면접 저장
-> - [[AI] ADR 006-010](ADR/[AI]-ADR_006-010) - 인프라, K8s, OCR+임베딩, Redis, OCR 서비스
-> - [[AI] ADR 011-015](ADR/[AI]-ADR_011-015) - 서버리스, 캘린더 차별화, Wiki 운영
+> - [[AI] ADR 001-005](ADR/%5BAI%5D%20ADR_001-005) - SSE, JSON, ChromaDB, Polling, 면접 저장
+> - [[AI] ADR 006-010](ADR/%5BAI%5D%20ADR_006-010) - 인프라, K8s, OCR+임베딩, Redis, OCR 서비스
+> - [[AI] ADR 011-015](ADR/%5BAI%5D%20ADR_011-015) - 서버리스, 캘린더 차별화, Wiki 운영
 
 ---
 
