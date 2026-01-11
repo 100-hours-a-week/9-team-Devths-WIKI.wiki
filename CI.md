@@ -310,7 +310,9 @@ AI
 
 <br>
 
-- <details> <summary><b>**BE 파이프라인 PR 설계** (펼치기)</b></summary>
+
+**4-3-3. BE 관련 파이프라인 설계**
+- <details> <summary><b>BE 파이프라인 PR 설계 (펼치기)</b></summary>
     
     ```yaml
     name: Devths-BE PR 파이프라인
