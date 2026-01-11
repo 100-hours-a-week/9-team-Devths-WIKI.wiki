@@ -11,7 +11,7 @@
 
 ## 📝 Knowledge Base
 * [[✍️Dev log]]
-* [[✍️Team Blog]]
+
 ---
 
 <details>
