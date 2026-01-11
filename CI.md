@@ -172,15 +172,19 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 
 **3-4-2. 정적 분석**
 
-> 소스 코드를 실행하지 않고  취약점 식별, 버그, 성능 문제, 코딩 표준 미준수 등에 대한 잠재적인 문제에 대해 분석 
-- 우리 서비스, 정적 분석 도구의 선택 기준
-- PR에서 **리뷰어가 놓치기 쉬운 버그/코드 스멜을 자동으로 잡기**
+> 소스 코드를 실행하지 않고  취약점 식별, 버그, 성능 문제, 코딩 표준 미준수 등에 대한 잠재적인 문제에 대해 분석
+> 
+- 우리 서비스, 정적 분석 도구의 선택 기준은 `비용과 취약점 식별 과 버그 식별`이다.정적 분석 이전에 Lint의 작업이 있기에 코딩 표준 미준수는 가중치를 낮게 두고 진행함
 
-|  | SonarQube | CodeQL | Code Climate |
-| --- | --- | --- | --- |
-|  |  |  |  |
-|  |  |  |  |
-| 클라우드 여부 | SonarCloud |  |  |
+|  | SonarQube | CodeQL(선택) | Code Climate | Codacy | Semgrep |
+| --- | --- | --- | --- | --- | --- |
+| 코딩 표준 미준수 | 가능 (Maintainability/Code Smell 규칙 + Quality Profile/Quality Gate로 강제)  | 가능(주로 “코딩 오류/취약점” 중심. 필요하면 커스텀 쿼리로 규칙화 가능)  | 가능(엔진/룰 기반으로 스타일·중복·복잡도 등 “유지보수성” 위반을 잡는 용도에 강함)  | 가능(IDE/PR에서 “coding standards”를 공유·강제 + 룰 커스터마이즈)  | 가능(커스텀 룰로 코딩 표준/가드레일 강제에 최적)  |
+| 버그 식별 | 가능 | 가능( | 일부 가능 | 가능 | 가능 |
+| 취약점 식별 | 가능(Security = vulnerability & hotspot)  | 가능(“vulnerabilities” 식별을 명시)  | 기본은 코드 품질 중심. 보안은 별도 엔진/도구 연동 성격이 강함  | 가능(SAST 취약점 + 하드코딩 시크릿 + 취약 의존성 등)  | 가능(Semgrep Code는 SAST로 취약점 탐지)  |
+| 비용 | - (Server) 직접 운영 시 인프라/DB 운영비 발생- (Cloud) **Free: private 50k LOC** / Team **$32/mo~** | - Public repo는 일부 보안 기능을 무료로 제공- Private repo에서 Code Scanning 등 쓰려면 **GitHub Code Security/Advanced Security 라이선스 필요**(활성 커미터 기준 과금/라이선싱)  | - Open Source $0- Startup $0(최대 4 seats)- Team **$16.67/seat·mo(연간)** 또는 **$20/seat·mo(월간)**  | `월 **$18**` | - Community Edition Free- Teams **$40/월/컨트리뷰터** (최대 10명까지 무료 구간 표기)  |
+| 특징 | - 규칙이 **Bug / Code Smell / Vulnerability / Security Hotspot**로 체계화 ([Sonar Documentation](https://docs.sonarsource.com/sonarqube-server/user-guide/rules/overview?utm_source=chatgpt.com))- 기본 내장 DB(H2)는 **테스트용**이고, 운영은 외부 DB(예: PostgreSQL 등) 권장  | - GitHub “code scanning alerts”로 결과가 바로 PR/리포지토리에 붙음 ([GitHub Docs](https://docs.github.com/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql))- Public repo는 바로 사용 가능, 조직/Private는 Code Security 활성화 필요  | - 좌석(Seat) 기반 과금 + GitHub PR 연동 제공 ([Code Climate](https://marketingapi.codeclimate.com/quality/pricing))- 여러 오픈소스 분석 엔진을 “엔진/플러그인” 형태로 붙이는 생태계  | - “Unlimited LOC”를 강조하는 좌석 기반(플랜에 따라 PR 스캔/리포 수 등 차등) ([codacy.com](https://www.codacy.com/pricing))- SAST/시크릿/의존성 + 품질(중복/복잡도/성능 이슈)까지 한 화면에서 관리  | - 오픈소스 CLI + 룰(패턴) 기반이라 **커스텀 룰 작성/적용**이 강점 ([GitHub](https://github.com/semgrep/semgrep?utm_source=chatgpt.com))- Teams는 제품별(코드/SCA/시크릿)로 분리 과금 구조  |
+
+**⇒ CodeQL은 GitHub 저장소/PR 흐름에 “내장형”으로 붙고, 취약점 및 오류(버그성) 탐지가 공식적으로 목적에 포함** 되어 있어, 초기 운영 비용과 도입/운영 오버헤드를 최소화하면서 필요한 수준의 보안·버그 탐지를 확보할 수 있기에 선정하였습니다.
 
 <br>
 
