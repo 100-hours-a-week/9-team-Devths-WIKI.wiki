@@ -310,363 +310,363 @@ AI
 
 <br>
 
-**4-3-3. BE 관련 파이프라인 설계**
-
 - <details> <summary><b>**BE 파이프라인 PR 설계** (펼치기)</b></summary>
-
-```yaml
-name: Devths-BE PR 파이프라인
-
-on:
-  pull_request:
-    branches:
-      - develop
-      - release
-      - main
-
-env:
-  JAVA_VERSION: "21"
- 
-jobs:
-  lint:
-    name: lint
-    runs-on: ubuntu-22.04
-    steps:
-      - name: 체크아웃
-      - uses: actions/checkout@v4
-			
-      - name: 자바 설치
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-			- name: Gradle 캐싱
-        uses: actions/cache@v3
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}
-
-      - name: Lint 수행
-        run: 린트 수행
-
-  static_analysis:
-    name: static-analysis
-    runs-on: ubuntu-22.04
-    needs: [lint]
-    steps:
-      - name: 체크아웃
-      - uses: actions/checkout@v4
-
-      - name: 자바 설치
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-      - name: 정적 분석 진행
-        run : 정적 분석 도구 선정 후 진행
-
-  test:
-    name: test
-    runs-on: ubuntu-22.04
-    needs: [static_analysis]
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-        # 테스트용 서비스이기에 노출되어도 문제 없음
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: app
-          MYSQL_USER: app
-          MYSQL_PASSWORD: app
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-
-    steps:
-      - name: 레포지토리 체크아웃
-      - uses: actions/checkout@v4
-
-      - name: 자바 설정
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-			
-			- name: Application-test 주입
-				run: |
-          mkdir -p src/test/resources
-          echo "${{secrets.APPLICATION_TEST_YML}}" > ./src/test/resources/application-test.yml
-						
-      - name: 테스트 실행
-        run: ./gradlew test
-
-      - name: 테스트 결과 확인
+    
+    ```yaml
+    name: Devths-BE PR 파이프라인
+    
+    on:
+      pull_request:
+        branches:
+          - develop
+          - release
+          - main
+    
+    env:
+      JAVA_VERSION: "21"
+     
+    jobs:
+      lint:
+        name: lint
+        runs-on: ubuntu-22.04
+        steps:
+          - name: 체크아웃
+          - uses: actions/checkout@v4
+    			
+          - name: 자바 설치
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+    
+    			- name: Gradle 캐싱
+            uses: actions/cache@v3
+            with:
+              path: |
+                ~/.gradle/caches
+                ~/.gradle/wrapper
+              key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+              restore-keys: |
+                gradle-${{ runner.os }}
+    
+          - name: Lint 수행
+            run: 린트 수행
+    
+      static_analysis:
+        name: static-analysis
+        runs-on: ubuntu-22.04
+        needs: [lint]
+        steps:
+          - name: 체크아웃
+          - uses: actions/checkout@v4
+    
+          - name: 자바 설치
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+    
+          - name: 정적 분석 진행
+            run : 정적 분석 도구 선정 후 진행
+    
+      test:
+        name: test
+        runs-on: ubuntu-22.04
+        needs: [static_analysis]
+    
+        services:
+          mysql:
+            image: mysql:8.0
+            env:
+            # 테스트용 서비스이기에 노출되어도 문제 없음
+              MYSQL_ROOT_PASSWORD: root
+              MYSQL_DATABASE: app
+              MYSQL_USER: app
+              MYSQL_PASSWORD: app
+            ports:
+              - 3306:3306
+            options: >-
+              --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+              --health-interval=10s
+              --health-timeout=5s
+              --health-retries=10
+    
+        steps:
+          - name: 레포지토리 체크아웃
+          - uses: actions/checkout@v4
+    
+          - name: 자바 설정
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+    			
+    			- name: Application-test 주입
+    				run: |
+              mkdir -p src/test/resources
+              echo "${{secrets.APPLICATION_TEST_YML}}" > ./src/test/resources/application-test.yml
+    						
+          - name: 테스트 실행
+            run: ./gradlew test
+    
+          - name: 테스트 결과 확인
+            if: always()
+            uses: actions/upload-artifact@v4
+            with:
+              name: be-test-reports-${{ github.sha }}
+              path: |
+                build/reports/tests
+                build/test-results
+              if-no-files-found: ignore
+    
+          - name: Jacoco 커버리지 확인하기
+            if: always()
+            uses: actions/upload-artifact@v4
+            with:
+              name: be-coverage-${{ github.sha }}
+              path: |
+                build/reports/jacoco
+              if-no-files-found: ignore
+    
+      build:
+        name: build
+        runs-on: ubuntu-22.04
+        needs: [test] # 테스트 통과 후 빌드
+        steps:
+          - name: 체크아웃
+          - uses: actions/checkout@v4
+    
+          - name: 자바 설치
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+          			
+          - name: Bootjar 기반 빌드(테스트 통과)
+            run: ./gradlew bootJar -x test --no-daemon
+    
+      notify-discord:
+    	  name: notify
+        runs-on: ubuntu-22.04
+        needs: build
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: be-test-reports-${{ github.sha }}
-          path: |
-            build/reports/tests
-            build/test-results
-          if-no-files-found: ignore
-
-      - name: Jacoco 커버리지 확인하기
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: be-coverage-${{ github.sha }}
-          path: |
-            build/reports/jacoco
-          if-no-files-found: ignore
-
-  build:
-    name: build
-    runs-on: ubuntu-22.04
-    needs: [test] # 테스트 통과 후 빌드
-    steps:
-      - name: 체크아웃
-      - uses: actions/checkout@v4
-
-      - name: 자바 설치
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      			
-      - name: Bootjar 기반 빌드(테스트 통과)
-        run: ./gradlew bootJar -x test --no-daemon
-
-  notify-discord:
-	  name: notify
-    runs-on: ubuntu-22.04
-    needs: build
-    if: always()
-    steps:
-      - name: Discord 빌드 알림
-        uses: sarisia/actions-status-discord@v1
-        with:
-          webhook: ${{ github.event.pull_request.base.ref == 'develop' && secrets.DISCORD_WEBHOOK_URL_BE || secrets.DISCORD_WEBHOOK_URL }}
-          title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 새로운 PR이 올라왔습니다!"
-          description: |
-            **제목**: ${{ github.event.pull_request.title }}
-            **작성자**: ${{ github.event.pull_request.user.login }}
-            **브랜치**: `${{ github.event.pull_request.base.ref }}`←`${{ github.event.pull_request.head.ref }}`
-
-            **📊 빌드 결과**:
-            - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
-
-            **🔗 링크**:
-            - [PR 확인하기](${{ github.event.pull_request.html_url }})
-
-          color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
-          username: GitHub PR Bot
-          avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
-```
+        steps:
+          - name: Discord 빌드 알림
+            uses: sarisia/actions-status-discord@v1
+            with:
+              webhook: ${{ github.event.pull_request.base.ref == 'develop' && secrets.DISCORD_WEBHOOK_URL_BE || secrets.DISCORD_WEBHOOK_URL }}
+              title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 새로운 PR이 올라왔습니다!"
+              description: |
+                **제목**: ${{ github.event.pull_request.title }}
+                **작성자**: ${{ github.event.pull_request.user.login }}
+                **브랜치**: `${{ github.event.pull_request.base.ref }}`←`${{ github.event.pull_request.head.ref }}`
+    
+                **📊 빌드 결과**:
+                - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
+    
+                **🔗 링크**:
+                - [PR 확인하기](${{ github.event.pull_request.html_url }})
+    
+              color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
+              username: GitHub PR Bot
+              avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
+    ```
+    
 
 </details>
 
 - <details> <summary><b>BE 파이프라인 Merge 설계 (펼치기)</b></summary>
-
-```yaml
-name: Devths-BE
-
-on:
-
-  push:
-    branches:
-      - develop
-      - release
-      - main
-
-env:
-  JAVA_VERSION: "21"
-  AWS_REGION: ${{ secrets.AWS_REGION }}
-  S3_BUCKET: ${{ secrets.S3_BUCKET }}
-  S3_PREFIX: ci/${{ github.repository }}/${{ github.ref_name }}/${{ timestamp }}_${{ github.sha }} #커밋 및 시간 기준 해시
-
-jobs:
-  lint:
-    name: lint
-    runs-on: ubuntu-22.04
-    steps:
-      - name: 체크아웃
-      - uses: actions/checkout@v4
-			
-      - name: 자바 설치
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-			- name: Gradle 캐싱
-        uses: actions/cache@v3
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}
-
-      - name: Lint 수행
-        run: 린트 수행
-
-  static_analysis:
-    name: static-analysis
-    runs-on: ubuntu-22.04
-    needs: [lint]
-    steps:
-      - name: 체크아웃
-      - uses: actions/checkout@v4
-
-      - name: 자바 설치
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-      - name: 정적 분석 진행
-        run : 정적 분석 도구 선정 후 진행
-
-  test:
-    name: test
-    runs-on: ubuntu-22.04
-    needs: [static_analysis]
-
-    # 통합테스트용 서비스 컨테이너 설정
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-        # 테스트용 서비스이기에 노출되어도 문제 없음
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: app
-          MYSQL_USER: app
-          MYSQL_PASSWORD: app
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-
-    steps:
-      - name: 레포지토리 체크아웃
-      - uses: actions/checkout@v4
-
-      - name: 자바 설정
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-			
-			- name: Application-test 주입
-				run: |
-          mkdir -p src/test/resources
-          echo "${{secrets.APPLICATION_TEST_YML}}" > ./src/test/resources/application-test.yml
-						
-      - name: 테스트 실행
-        run: ./gradlew test
-
-      - name: 테스트 결과 확인
+    
+    ```yaml
+    name: Devths-BE
+    
+    on:
+    
+      push:
+        branches:
+          - develop
+          - release
+          - main
+    
+    env:
+      JAVA_VERSION: "21"
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_PREFIX: ci/${{ github.repository }}/${{ github.ref_name }}/${{ timestamp }}_${{ github.sha }} #커밋 및 시간 기준 해시
+    
+    jobs:
+      lint:
+        name: lint
+        runs-on: ubuntu-22.04
+        steps:
+          - name: 체크아웃
+          - uses: actions/checkout@v4
+    			
+          - name: 자바 설치
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+    
+    			- name: Gradle 캐싱
+            uses: actions/cache@v3
+            with:
+              path: |
+                ~/.gradle/caches
+                ~/.gradle/wrapper
+              key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+              restore-keys: |
+                gradle-${{ runner.os }}
+    
+          - name: Lint 수행
+            run: 린트 수행
+    
+      static_analysis:
+        name: static-analysis
+        runs-on: ubuntu-22.04
+        needs: [lint]
+        steps:
+          - name: 체크아웃
+          - uses: actions/checkout@v4
+    
+          - name: 자바 설치
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+    
+          - name: 정적 분석 진행
+            run : 정적 분석 도구 선정 후 진행
+    
+      test:
+        name: test
+        runs-on: ubuntu-22.04
+        needs: [static_analysis]
+    
+        # 통합테스트용 서비스 컨테이너 설정
+        services:
+          mysql:
+            image: mysql:8.0
+            env:
+            # 테스트용 서비스이기에 노출되어도 문제 없음
+              MYSQL_ROOT_PASSWORD: root
+              MYSQL_DATABASE: app
+              MYSQL_USER: app
+              MYSQL_PASSWORD: app
+            ports:
+              - 3306:3306
+            options: >-
+              --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+              --health-interval=10s
+              --health-timeout=5s
+              --health-retries=10
+    
+        steps:
+          - name: 레포지토리 체크아웃
+          - uses: actions/checkout@v4
+    
+          - name: 자바 설정
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+    			
+    			- name: Application-test 주입
+    				run: |
+              mkdir -p src/test/resources
+              echo "${{secrets.APPLICATION_TEST_YML}}" > ./src/test/resources/application-test.yml
+    						
+          - name: 테스트 실행
+            run: ./gradlew test
+    
+          - name: 테스트 결과 확인
+            if: always()
+            uses: actions/upload-artifact@v4
+            with:
+              name: be-test-reports-${{ github.sha }}
+              path: |
+                build/reports/tests
+                build/test-results
+              if-no-files-found: ignore
+    
+          - name: Jacoco 커버리지 확인하기
+            if: always()
+            uses: actions/upload-artifact@v4
+            with:
+              name: be-coverage-${{ github.sha }}
+              path: |
+                build/reports/jacoco
+              if-no-files-found: ignore
+    
+      build:
+        name: build
+        runs-on: ubuntu-22.04
+        needs: [test] # 테스트 통과 후 빌드
+        steps:
+          - name: 체크아웃
+          - uses: actions/checkout@v4
+    
+          - name: 자바 설치
+            uses: actions/setup-java@v4
+            with:
+              distribution: temurin
+              java-version: ${{ env.JAVA_VERSION }}
+          			
+          - name: Bootjar 기반 빌드(테스트 통과)
+            run: ./gradlew bootJar -x test --no-daemon
+     
+          - name: AWS 자격 증명 설정
+            uses: aws-actions/configure-aws-credentials@v4
+            with:
+              aws-access-key-id: ${{secrets.AWS_ACCESS_KEY}}
+              aws-secret-access-key: ${{secrets.AWS_SECRET_KEY}}
+              aws-region: ${{secrets.AWS_REGION}}
+    
+          - name: JAR을 S3 업로드
+            run: |
+              set -euo pipefail
+              DEST="s3://${S3_BUCKET}/${S3_PREFIX}/artifacts/jar"
+              mkdir -p /tmp/jars
+    
+              # build/libs/*.jar 업로드 (여러 개일 수 있어 for 처리)
+              shopt -s nullglob
+              files=(build/libs/*.jar)
+              if [ ${#files[@]} -eq 0 ]; then
+                echo "No jar found in build/libs"
+                exit 1
+              fi
+    
+              for f in "${files[@]}"; do
+                aws s3 cp "$f" "${DEST}/$(basename "$f")" --only-show-errors
+              done
+    
+      notify-discord:
+        name: notify
+        runs-on: ubuntu-22.04
+        needs: build
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: be-test-reports-${{ github.sha }}
-          path: |
-            build/reports/tests
-            build/test-results
-          if-no-files-found: ignore
-
-      - name: Jacoco 커버리지 확인하기
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: be-coverage-${{ github.sha }}
-          path: |
-            build/reports/jacoco
-          if-no-files-found: ignore
-
-  build:
-    name: build
-    runs-on: ubuntu-22.04
-    needs: [test] # 테스트 통과 후 빌드
-    steps:
-      - name: 체크아웃
-      - uses: actions/checkout@v4
-
-      - name: 자바 설치
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-      			
-      - name: Bootjar 기반 빌드(테스트 통과)
-        run: ./gradlew bootJar -x test --no-daemon
- 
-      - name: AWS 자격 증명 설정
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{secrets.AWS_ACCESS_KEY}}
-          aws-secret-access-key: ${{secrets.AWS_SECRET_KEY}}
-          aws-region: ${{secrets.AWS_REGION}}
-
-      - name: JAR을 S3 업로드
-        run: |
-          set -euo pipefail
-          DEST="s3://${S3_BUCKET}/${S3_PREFIX}/artifacts/jar"
-          mkdir -p /tmp/jars
-
-          # build/libs/*.jar 업로드 (여러 개일 수 있어 for 처리)
-          shopt -s nullglob
-          files=(build/libs/*.jar)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No jar found in build/libs"
-            exit 1
-          fi
-
-          for f in "${files[@]}"; do
-            aws s3 cp "$f" "${DEST}/$(basename "$f")" --only-show-errors
-          done
-
-  notify-discord:
-    name: notify
-    runs-on: ubuntu-22.04
-    needs: build
-    if: always()
-    steps:
-      - name: Discord 빌드 알림
-        uses: sarisia/actions-status-discord@v1
-        with:
-          webhook: ${{ secrets.DISCORD_WEBHOOK_BACK_URL }}
-          title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 새로운 PR이 올라왔습니다!"
-          description: |
-            **제목**: ${{ github.event.pull_request.title }}
-            **작성자**: ${{ github.event.pull_request.user.login }}
-            **브랜치**: `${{ github.event.pull_request.base.ref }}`←`${{ github.event.pull_request.head.ref }}`
-
-            **📊 빌드 결과**:
-            - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
-
-            **🔗 링크**:
-            - [PR 확인하기](${{ github.event.pull_request.html_url }})
-
-          color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
-          username: GitHub PR Bot
-          avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
-```
+        steps:
+          - name: Discord 빌드 알림
+            uses: sarisia/actions-status-discord@v1
+            with:
+              webhook: ${{ secrets.DISCORD_WEBHOOK_BACK_URL }}
+              title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 새로운 PR이 올라왔습니다!"
+              description: |
+                **제목**: ${{ github.event.pull_request.title }}
+                **작성자**: ${{ github.event.pull_request.user.login }}
+                **브랜치**: `${{ github.event.pull_request.base.ref }}`←`${{ github.event.pull_request.head.ref }}`
+    
+                **📊 빌드 결과**:
+                - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
+    
+                **🔗 링크**:
+                - [PR 확인하기](${{ github.event.pull_request.html_url }})
+    
+              color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
+              username: GitHub PR Bot
+              avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
+    ```
+    
 
 </details>
 
@@ -675,150 +675,151 @@ jobs:
 **4-3-4. FE 관련 파이프라인 설계**
 
 - <details> <summary><b>FE 파이프라인 PR 설계 (펼치기)</b></summary>
-
-```yaml
-name: Devths-FE PR 파이프라인
-
-on:
-  pull_request:
-    branches:
-      - develop
-      - release
-      - main
-
-env:
-  NODE_VERSION: "20.x"
-
-jobs:
-  # 1. Lint 단계
-  lint:
-    name: lint
-    runs-on: ubuntu-22.04
-    steps:
-      - name: 체크아웃
-        uses: actions/checkout@v3
-      
-      - name: 노드 JS 설치
-        uses: actions/setup-node@v3
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-      
-      - name: 의존성 설치
-        run: npm ci
-        
-      - name: Lint 분석
-        run: npm run lint
-
-  # 2. 정적 분석 단계 (Lint 성공 시 실행)
-  static-analysis:
-    name: static-analysis (CodeQL)
-    needs: [lint]
-    runs-on: ubuntu-22.04
-    permissions:
-      actions: read
-      contents: read
-      security-events: write # 결과를 Security 탭에 기록하기 위해 필요
-
-    steps:
-      - name: 체크아웃
-        uses: actions/checkout@v3
-
-      - name: CodeQL 초기화
-        uses: github/codeql-action/init@v2
-        with:
-          languages: javascript # TS를 포함한 JS 환경 분석
-
-      - name: 노드 JS 설치
-        uses: actions/setup-node@v3
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-      
-      - name: 의존성 설치
-        run: npm ci
-
-      - name: CodeQL 분석 수행
-        uses: github/codeql-action/analyze@v2
-
-  # 3. 테스트 단계 (정적 분석 성공 시 실행)
-  test:
-    name: test
-    needs: [static-analysis]
-    runs-on: ubuntu-22.04
-    steps:
-      - name: 체크아웃
-        uses: actions/checkout@v3
-
-      - name: 노드 JS 설치
-        uses: actions/setup-node@v3
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-			
-      - name: 의존성 설치
-        run: npm ci
-				
-      - name: 테스트 실행 (JUnit 리포트 생성)
-        run: npm test -- --reporters=default --reporters=jest-junit
-        env:
-          JEST_JUNIT_OUTPUT_DIR: "./test-results"
-          JEST_JUNIT_OUTPUT_NAME: "test-results.xml"
-
-			- name: Test 결과 업로드
-        uses: EnricoMi/publish-unit-test-result-action@v2
+    
+    ```yaml
+    name: Devths-FE PR 파이프라인
+    
+    on:
+      pull_request:
+        branches:
+          - develop
+          - release
+          - main
+    
+    env:
+      NODE_VERSION: "20.x"
+    
+    jobs:
+      # 1. Lint 단계
+      lint:
+        name: lint
+        runs-on: ubuntu-22.04
+        steps:
+          - name: 체크아웃
+            uses: actions/checkout@v3
+          
+          - name: 노드 JS 설치
+            uses: actions/setup-node@v3
+            with:
+              node-version: ${{ env.NODE_VERSION }}
+              cache: 'npm'
+          
+          - name: 의존성 설치
+            run: npm ci
+            
+          - name: Lint 분석
+            run: npm run lint
+    
+      # 2. 정적 분석 단계 (Lint 성공 시 실행)
+      static-analysis:
+        name: static-analysis (CodeQL)
+        needs: [lint]
+        runs-on: ubuntu-22.04
+        permissions:
+          actions: read
+          contents: read
+          security-events: write # 결과를 Security 탭에 기록하기 위해 필요
+    
+        steps:
+          - name: 체크아웃
+            uses: actions/checkout@v3
+    
+          - name: CodeQL 초기화
+            uses: github/codeql-action/init@v2
+            with:
+              languages: javascript # TS를 포함한 JS 환경 분석
+    
+          - name: 노드 JS 설치
+            uses: actions/setup-node@v3
+            with:
+              node-version: ${{ env.NODE_VERSION }}
+              cache: 'npm'
+          
+          - name: 의존성 설치
+            run: npm ci
+    
+          - name: CodeQL 분석 수행
+            uses: github/codeql-action/analyze@v2
+    
+      # 3. 테스트 단계 (정적 분석 성공 시 실행)
+      test:
+        name: test
+        needs: [static-analysis]
+        runs-on: ubuntu-22.04
+        steps:
+          - name: 체크아웃
+            uses: actions/checkout@v3
+    
+          - name: 노드 JS 설치
+            uses: actions/setup-node@v3
+            with:
+              node-version: ${{ env.NODE_VERSION }}
+              cache: 'npm'
+    			
+          - name: 의존성 설치
+            run: npm ci
+    				
+          - name: 테스트 실행 (JUnit 리포트 생성)
+            run: npm test -- --reporters=default --reporters=jest-junit
+            env:
+              JEST_JUNIT_OUTPUT_DIR: "./test-results"
+              JEST_JUNIT_OUTPUT_NAME: "test-results.xml"
+    
+    			- name: Test 결과 업로드
+            uses: EnricoMi/publish-unit-test-result-action@v2
+            if: always()
+            with:
+              files: 'test-results/test-results.xml'
+    							  
+      # 4. 빌드 단계 (테스트 성공 시 실행)
+      build:
+        name: build
+        needs: [test]
+        runs-on: ubuntu-22.04
+        steps:
+          - name: 체크아웃
+            uses: actions/checkout@v3
+          
+          - name: 노드 JS 설치
+            uses: actions/setup-node@v3
+            with:
+              node-version: ${{ env.NODE_VERSION }}
+              cache: 'npm'
+          
+          - name: 의존성 설치
+            run: npm ci
+          
+          - name: 프로젝트 빌드
+            run: npm run build
+    		
+      # 5. 디스코드 알림 단계 (항상 실행되지만 빌드 결과를 리포트함)
+      notify-discord:
+        name: notify
+        runs-on: ubuntu-22.04
+        needs: [build] # 빌드 단계의 결과를 기다림
         if: always()
-        with:
-          files: 'test-results/test-results.xml'
-							  
-  # 4. 빌드 단계 (테스트 성공 시 실행)
-  build:
-    name: build
-    needs: [test]
-    runs-on: ubuntu-22.04
-    steps:
-      - name: 체크아웃
-        uses: actions/checkout@v3
-      
-      - name: 노드 JS 설치
-        uses: actions/setup-node@v3
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-      
-      - name: 의존성 설치
-        run: npm ci
-      
-      - name: 프로젝트 빌드
-        run: npm run build
-		
-  # 5. 디스코드 알림 단계 (항상 실행되지만 빌드 결과를 리포트함)
-  notify-discord:
-    name: notify
-    runs-on: ubuntu-22.04
-    needs: [build] # 빌드 단계의 결과를 기다림
-    if: always()
-    steps:
-      - name: Discord 빌드 알림
-        uses: sarisia/actions-status-discord@v1
-        with:
-          webhook: ${{ github.event.pull_request.base.ref == 'develop' && secrets.DISCORD_WEBHOOK_URL_FE || secrets.DISCORD_WEBHOOK_URL }}
-          title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 프런트 새로운 PR이 올라왔습니다!"
-          description: |
-            **제목**: ${{ github.event.pull_request.title }}
-            **작성자**: ${{ github.event.pull_request.user.login }}
-            **브랜치**: `${{ github.event.pull_request.base.ref }}` ← `${{ github.event.pull_request.head.ref }}`
-            
-            **📊 최종 빌드 결과**:
-            - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
-            
-            **🔗 링크**:
-            - [PR 확인하기](${{ github.event.pull_request.html_url }})
-
-          color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
-          username: GitHub PR Bot
-          avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
-```
+        steps:
+          - name: Discord 빌드 알림
+            uses: sarisia/actions-status-discord@v1
+            with:
+              webhook: ${{ github.event.pull_request.base.ref == 'develop' && secrets.DISCORD_WEBHOOK_URL_FE || secrets.DISCORD_WEBHOOK_URL }}
+              title: "${{ needs.build.result == 'success' && '✅' || '❌' }} 프런트 새로운 PR이 올라왔습니다!"
+              description: |
+                **제목**: ${{ github.event.pull_request.title }}
+                **작성자**: ${{ github.event.pull_request.user.login }}
+                **브랜치**: `${{ github.event.pull_request.base.ref }}` ← `${{ github.event.pull_request.head.ref }}`
+                
+                **📊 최종 빌드 결과**:
+                - 상태: ${{ needs.build.result == 'success' && '성공' || '실패' }}
+                
+                **🔗 링크**:
+                - [PR 확인하기](${{ github.event.pull_request.html_url }})
+    
+              color: "${{ needs.build.result == 'success' && 65280 || 16711680 }}"
+              username: GitHub PR Bot
+              avatar_url: https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png
+    ```
+    
 
 </details>
 
@@ -1273,6 +1274,7 @@ jobs:
     
 
 </details>
+
 
 <br>
 
