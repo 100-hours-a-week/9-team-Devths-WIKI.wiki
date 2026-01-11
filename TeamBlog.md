@@ -134,8 +134,3 @@ published: true
 
 ---
 
-## 🔗 관련 링크
-
-- [GitHub Actions 워크플로우](https://github.com/100-hours-a-week/9-team-Devths-WIKI/actions/workflows/sync-wiki-to-supabase.yml)
-- [프론트엔드 블로그](https://github.com/100-hours-a-week/9-team-Devths-WIKI/tree/main/4.TEAM_BLOG)
-- [Supabase 대시보드](https://supabase.com/dashboard)
