@@ -279,8 +279,8 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 
 **4-1-3.** GitHub Secrets **환경 설정 구성**
 
+```
 공통
-
 - `DISCORD_WEBHOOK_URL` : 전달할 전체 디스코드 채팅방
 - `AWS_REGION` : 지역
 - `AWS_ACCESS_KEY` : AWS AccessKey
@@ -301,7 +301,7 @@ AI
 
 - `DISCORD_WEBHOOK_URL_AI` : 전달할 직군 디스코드 채팅방
 - `env` : ENV
-
+```
 <br>
 
 **4-1-4.** 브랜치 보호
