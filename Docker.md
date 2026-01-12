@@ -3,7 +3,7 @@
 ## Docker 컨테이너화 배포 설계
 
 > 💡 컨테이너란? 애플리케이션을 주변 환경에 상관없이 어디서든 똑같이 실행할 수 있도록 패키징하는 도구입니다.
-> 
+<br>
 
 ## 1. 도입배경
 
@@ -30,7 +30,6 @@
 
 ## **2. Docker 기반 아키텍처 구성도**
 
-![image.png](attachment:525ef0e9-fc1c-467a-b2be-7f2e2f40c9b4:image.png)
 
 - 환경별로 서브넷을 분리하여 진행
 
@@ -43,7 +42,8 @@
 > 기술 선택의 기준은 `패키징 및 배포 속도, 리소스의 효율적 분할` 입니다.
 > 
 
-![image.png](attachment:34f941d8-9e1e-4d6a-a359-08d5699df25d:image.png)
+<img width="1238" height="662" alt="image" src="https://github.com/user-attachments/assets/b5de579b-5e21-418f-b005-2d3b99c8238c" />
+
 
 [이미지 출처](https://www.netapp.com/ko/blog/containers-vs-vms/)
 
@@ -58,10 +58,9 @@
 ### 3-2. 컨테이너 패키징 비교
 
 > 해당 기술들은 daemon/daemonless, 애플리케이션/시스템 각 기술의 비교군들을 가져왔습니다.
-기술 선택의 기준은 `호환성, 안정적인 패키징, 보안적 측면, 편의성` 입니다.
-> 
+기술 선택의 기준은 `호환성, 안정적인 패키징, 보안적 측면, 편의성` 입니다. 
 
-![스크린샷 2026-01-12 14.48.57.png](attachment:43d5c9e4-39fd-407b-9caf-1a15294972ec:스크린샷_2026-01-12_14.48.57.png)
+<img width="1048" height="900" alt="image" src="https://github.com/user-attachments/assets/a1562620-8939-4efe-8fbf-c98dcfbc73a4" />
 
 [2025년 스택오버플로우 설문조사 - Cloud 관련 인기 있는 도구](https://survey.stackoverflow.co/2025/technology#most-popular-technologies-platform)
 
