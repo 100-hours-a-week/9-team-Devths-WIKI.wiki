@@ -21,13 +21,14 @@
 
 ### s3_attachments
 
-<img width="933" height="334" alt="erd_s3_attachments" src="https://github.com/user-attachments/assets/d7825aac-82ba-4fa0-a7b5-741598081dbe" />
+<img width="897" height="346" alt="erd_s3_attachments" src="https://github.com/user-attachments/assets/a485ba3a-c43e-43d5-91bf-3f56c1008af7" />
 
 `s3_attachments` 테이블: S3에 업로드한 파일들의 메타데이터가 저장되는 테이블
 
 **컬럼**
 
 - `id`: 식별자 및 기본키(PK), `BIGINT`, `NOT NULL`, `AUTO_INCREMENT`
+- `user_id`: `users` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
 - `original_name`: 사용자가 업로드한 원본 파일명, `VARCHAR`, `NOT NULL`
 - `ref_type`: 해당 첨부파일을 참조하는 도메인, `VARCHAR`, `NOT NULL`
     - `Index(ref_type, ref_id, sort_order)` → 특정 게시글/채팅에 첨부된 파일 조회 및 정렬 인덱스
