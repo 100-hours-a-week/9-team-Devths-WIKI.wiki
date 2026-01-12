@@ -578,14 +578,8 @@
             
         - `install_dependencies.sh`
             
-            <aside>
-            💡
-            
-            `NEXT_PUBLIC_` 환경변수는 실행 단계에서 주입할 수 없으며, 반영되지 않음.
-            
+            > 💡`NEXT_PUBLIC_` 환경변수는 실행 단계에서 주입할 수 없으며, 반영되지 않음.
             빌드가 진행되는 CI에서 주입 필요!
-            
-            </aside>
             
             ```bash
             #!/bin/bash
