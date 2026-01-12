@@ -24,7 +24,7 @@
 * **배포 전략:** Rolling Update (또는 Blue/Green)
 * **기대 효과:** 버튼 클릭 한 번으로 배포 완료, 문제 발생 시 즉시 롤백 가능
 
-### 📄 [[Step 4] Docker 컨테이너화 배포]()
+### 📄 [[Step 4] Docker 컨테이너화 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Docker)
 * **도입 배경:** 
 * **배포 전략:** 
 * **기대 효과:** 
