@@ -128,7 +128,7 @@
 
 ### 2단계: 유저 플로우 차트
 > **Why:** 사용자 행동 흐름을 시각화하여 예외 케이스(실패, 로딩 등)를 사전에 발견하고 페이지 라우팅을 정의합니다.
-> * [👉 **[상세] 유저 플로우 차트 보러가기**](#https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%F0%9F%8E%A8-%EC%9C%A0%EC%A0%80-%ED%94%8C%EB%A1%9C%EC%9A%B0)
+> * [👉 **[상세] 유저 플로우 차트 보러가기**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%F0%9F%8E%A8-%EC%9C%A0%EC%A0%80-%ED%94%8C%EB%A1%9C%EC%9A%B0)
 
 
 
