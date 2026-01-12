@@ -292,7 +292,7 @@
     - 장점: 문제 발생 시 즉시 롤백 가능, 무중단 배포 가능
     - 단점: 일시적으로 인프라 2배 필요
     
-    ⇒ 가장 간단하게 무중다늘
+    ⇒ 가장 간단하게 무중단을 구현할 수 있음
     
 - 카나리
     - 트래픽의 일부만 새 버전으로 보내, 점진적 전환하는 방식
@@ -314,9 +314,1023 @@
 
 ⇒ 블루/그린 배포 선정
 
-# 3. 배포 과정
-전체 배포 과정 파이프라인
 
-# 4.
+# 3. 배포 파이프라인  상세 설계
 
----
+이전 단계의 의사결정을 바탕으로 CD 과정을 구체적으로 설계.
+
+## **3.1. 전체 파이프라인 흐름도**
+
+- CI 완료(S3) → 브랜치 분기 → 환경별(Dev/Staging/Prod) 배포 프로세스 다이어그램
+
+<img width="1050" height="1373" alt="CD 전체 다이어그램" src="https://github.com/user-attachments/assets/084d2e29-a52a-4d11-88b1-8e7dcea3d51a" />
+
+
+## **3.2. 서버 내부 배포/롤백 흐름도 (Micro View)**
+
+- CodeDeploy Agent 동작 → 포트 확인 → Blue/Green 스위칭 → 헬스 체크 → 롤백/성공 판정 메커니즘
+
+### 3.2.1. 개발서버
+
+<img width="551" height="2200" alt="개발서버 배포 흐름도" src="https://github.com/user-attachments/assets/c09628b2-ccc6-412b-b613-f47f9ed36257" />
+
+배포 방식 요약
+
+- In Place 배포([링크](https://docs.aws.amazon.com/ko_kr/whitepapers/latest/overview-deployment-options/in-place-deployments.html))
+1. Stop: 돌고 있던, 구버전 프로세스 및 서버를 종료(다운타임 허용)
+2. Update: Artifact Repo인 S3에서 최신 파일을 받아와 덮어쓰기
+3. Start: 새 버전을 받아와 실행
+4. 검증: 새 버전의 정상 실행 여부를 검사
+    
+    4.1. 정상 실행: 배포 완료 알림 및 후속 작업
+    
+    4.2. 오류 발생: 실패 알림 및 환경 보존
+    
+5. 롤백: 디버깅 후 수동 트리거 이후 이전 버전으로 롤백 및 새 버전으로 신규 배포
+
+필수 설정 사항
+
+- EC2 설정
+    - 인스턴스 설정: t3.medium
+    - 스왑 메모리 설정: 4GB
+    - 서버 초기 설정 스크립트
+    (각종 의존성 버전은 스택에 맞게 확정 후 수정 예정)
+        
+        ```bash
+        #!/bin/bash
+        # 1. 시스템 업데이트 및 필수 패키지 설치
+        sudo apt-get update -y
+        sudo apt-get install -y ruby wget curl git jq awscli
+        
+        # 2. Swap 메모리 4GB 설정
+        sudo fallocate -l 4G /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
+        echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+        
+        # 3. CodeDeploy Agent 설치
+        cd /home/ubuntu
+        wget https://aws-codedeploy-ap-northeast-2.s3.ap-northeast-2.amazonaws.com/latest/install
+        chmod +x ./install
+        sudo ./install auto
+        
+        # 4. Runtimes 설치
+        # 4-1. Java 21
+        wget -O - https://packages.adoptium.net/artifactory/api/gpg/key/public | sudo apt-key add -
+        echo "deb https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print$2}' /etc/os-release) main" | sudo tee /etc/apt/sources.list.d/adoptium.list
+        sudo apt-get update
+        sudo apt-get install -y temurin-21-jdk
+        
+        # 4-2. Node.js 20 & PM2
+        curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+        sudo apt-get install -y nodejs
+        sudo npm install -g pm2
+        
+        # 4-3. Python 3.10 & venv
+        sudo apt-get install -y python3.10 python3.10-venv python3-pip
+        
+        # 5. 디렉토리 구조 생성 및 권한 설정
+        mkdir -p /home/ubuntu/apps/{backend,frontend,ai}
+        sudo chown -R ubuntu:ubuntu /home/ubuntu/apps
+        ```
+        
+- AWS CodeDeploy 배포 그룹 설정
+    - 배포 유형: In-Place 배포
+    - 배포 구성: `CodeDeployDefault.AllAtOnce` (한 번에 배포)
+    - IAM Role 설정: Parameter Store를 통한 환경변수 주입을 위해 `AmazonSSMReadOnlyAccess` 권한 설정
+    - 로드밸런서: 설정 해제
+    - 롤백 구성: 해제
+
+- 서비스 별 설정 및 스크립트
+    - BE(Spring Boot)
+        - 경로: /home/ubuntu/apps/backend
+        - 포트: 8080
+        - `appspec.yml`
+            
+            ```yaml
+            version: 0.0
+            os: linux
+            files:
+              - source: /
+                destination: /home/ubuntu/apps/backend
+                overwrite: true
+            
+            permissions:
+              - object: /home/ubuntu/apps/backend/scripts
+                pattern: "**"
+                owner: ubuntu
+                group: ubuntu
+                mode: 755
+            
+            hooks:
+              ApplicationStop:
+                - location: scripts/stop.sh
+                  timeout: 60
+                  runas: ubuntu
+              ApplicationStart:
+                - location: scripts/start.sh
+                  timeout: 60
+                  runas: ubuntu
+              ValidateService:
+                - location: scripts/validate.sh
+                  timeout: 60
+                  runas: ubuntu
+            ```
+            
+        - `stop.sh`
+            
+            ```bash
+            #!/bin/bash
+            # 실행 중인 JAR 프로세스 찾기
+            PID=$(pgrep -f 'backend.jar')
+            
+            if [ -z "$PID" ]; then
+              echo ">>> 구동 중인 백엔드 애플리케이션이 없습니다."
+            else
+              echo ">>> 프로세스 종료 시도 (PID: $PID)"
+              kill -15 $PID # Graceful Shutdown
+              sleep 5
+            fi
+            ```
+            
+        - `start.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/backend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # [에러 핸들러] 스크립트 실행 중 에러 발생(ERR) 시 실행됨
+            error_handler() {
+              echo ">>> [Error] 스크립트 실행 실패"
+              bash $DISCORD_SCRIPT "배포 실패 (Backend)" "ApplicationStart 단계에서 에러가 발생했습니다.\n로그를 확인해주세요." "fail"
+            }
+            # 에러(ERR) 시그널을 받으면 error_handler 함수 실행
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            # 시작 알림 전송
+            echo ">>> [Start] 백엔드 배포 시작"
+            bash $DISCORD_SCRIPT "배포 시작 (Backend)" "Spring Boot 애플리케이션 구동을 시작합니다." "info"
+            
+            # 앱 실행
+            nohup java -jar backend.jar > app.log 2>&1 &
+            
+            # nohup은 성공해도 바로 리턴. 프로세스가 진짜 떴는지 1초 뒤 확인
+            sleep 2
+            PID=$(pgrep -f 'backend.jar')
+            
+            if [ -z "$PID" ]; then
+              echo ">>> 프로세스가 실행되지 않았습니다."
+              exit 1 # 여기서 에러가 나면 위 trap이 발동해서 디스코드 알림
+            fi
+            
+            echo ">>> [Start] 프로세스 실행 확인됨 (PID: $PID)"
+            ```
+            
+        - `validate.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/backend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # [에러 핸들러]
+            error_handler() {
+              bash $DISCORD_SCRIPT "헬스 체크 실패 (Backend)" "서버가 정상적으로 응답하지 않습니다 (Timeout/500).\n확인이 필요합니다." "fail"
+            }
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            echo ">>> [Validate] Health Check 시작"
+            
+            for i in {1..10}; do
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/health)
+              
+              if [ "$response" == "200" ]; then
+                echo ">>> Health Check 성공 (200 OK)"
+                
+                # 최종 성공 알림
+                bash $DISCORD_SCRIPT "배포 완료 (Backend)" "헬스 체크 통과. 정상 서비스 중입니다." "success"
+                exit 0
+              fi
+              
+              bash $DISCORD_SCRIPT "구동 대기중... ($i/10)" "응답 코드: $response" "info"
+              sleep 10
+            done
+            
+            # 반복문이 끝날 때까지 200이 안 나오면 에러 처리
+            echo ">>> Health Check 최종 실패"
+            exit 1 # -> trap 발동 -> 실패 알림 전송
+            ```
+            
+    - FE(Next.js)
+        - 경로: /home/ubuntu/apps/frontend
+        - 포트: 3000
+        - `appspec.yml`
+            
+            ```yaml
+            version: 0.0
+            os: linux
+            files:
+              - source: /
+                destination: /home/ubuntu/apps/frontend
+                overwrite: true
+            
+            permissions:
+              - object: /home/ubuntu/apps/frontend/scripts
+                pattern: "**"
+                owner: ubuntu
+                group: ubuntu
+                mode: 755
+            
+            hooks:
+              ApplicationStop:
+                - location: scripts/stop.sh
+                  timeout: 60
+                  runas: ubuntu
+              AfterInstall:
+                - location: scripts/install_dependencies.sh
+                  timeout: 300
+                  runas: ubuntu
+              ApplicationStart:
+                - location: scripts/start.sh
+                  timeout: 60
+                  runas: ubuntu
+              ValidateService:
+                - location: scripts/validate.sh
+                  timeout: 60
+                  runas: ubuntu
+            ```
+            
+        - `stop.sh`
+            
+            ```bash
+            #!/bin/bash
+            echo ">>> [Stop] Frontend 프로세스 종료"
+            pm2 delete frontend || true
+            ```
+            
+        - `install_dependencies.sh`
+            
+            <aside>
+            💡
+            
+            `NEXT_PUBLIC_` 환경변수는 실행 단계에서 주입할 수 없으며, 반영되지 않음.
+            
+            빌드가 진행되는 CI에서 주입 필요!
+            
+            </aside>
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/frontend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # [에러 핸들러]
+            error_handler() {
+              echo ">>> [Error] 의존성 설치 실패"
+              bash $DISCORD_SCRIPT "배포 실패 (Frontend)" "AfterInstall(npm ci) 단계에서 에러가 발생했습니다." "fail"
+            }
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            echo ">>> [Install] Production 의존성 설치"
+            # CI에서 node_modules를 가져오지 않았으므로 여기서 설치
+            npm ci --only=production
+            ```
+            
+        - `start.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/frontend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # [에러 핸들러]
+            error_handler() {
+              echo ">>> [Error] PM2 실행 실패"
+              bash $DISCORD_SCRIPT "배포 실패 (Frontend)" "ApplicationStart(PM2) 단계에서 에러가 발생했습니다." "fail"
+            }
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            # 시작 알림
+            bash $DISCORD_SCRIPT "배포 시작 (Frontend)" "Next.js 애플리케이션(PM2) 구동을 시작합니다." "info"
+            
+            echo ">>> [Start] Frontend(PM2) 실행"
+            # 기존 로그 비우기
+            pm2 flush frontend || true
+            
+            # PM2 시작 (이미 떠있으면 리스타트, 없으면 시작)
+            # 환경변수는 빌드 타임 주입 or 런타임 코드 레벨 처리 가정
+            pm2 start npm --name "frontend" -- start
+            ```
+            
+        - `validate.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/frontend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # [에러 핸들러]
+            error_handler() {
+              bash $DISCORD_SCRIPT "헬스 체크 실패 (Frontend)" "서버가 정상적으로 응답하지 않습니다 (Timeout/500)." "fail"
+            }
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            echo ">>> [Validate] Frontend 구동 확인"
+            
+            for i in {1..10}; do
+              # Next.js 메인 페이지(3000포트) 확인
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000)
+              
+              if [ "$response" == "200" ]; then
+                echo ">>> Frontend 정상 동작 확인"
+                
+                # 최종 성공 알림
+                bash $DISCORD_SCRIPT "배포 완료 (Frontend)" "헬스 체크 통과! 정상 서비스 중입니다." "success"
+                exit 0
+              fi
+              
+              bash $DISCORD_SCRIPT "구동 대기중... ($i/10)" "응답 코드: $response" "info"
+              sleep 5
+            done
+            
+            echo ">>> Frontend 구동 실패"
+            exit 1 # -> trap 발동
+            ```
+            
+    - AI(FastAPI)
+        - 경로: /home/ubuntu/apps/ai
+        - 포트: 8000
+        - `appspec.yml`
+            
+            ```yaml
+            version: 0.0
+            os: linux
+            files:
+              - source: /
+                destination: /home/ubuntu/apps/ai
+                overwrite: true
+            
+            permissions:
+              - object: /home/ubuntu/apps/ai/scripts
+                pattern: "**"
+                owner: ubuntu
+                group: ubuntu
+                mode: 755
+            
+            hooks:
+              ApplicationStop:
+                - location: scripts/stop.sh
+                  timeout: 60
+                  runas: ubuntu
+              AfterInstall:
+                - location: scripts/setup_env.sh
+                  timeout: 60
+                  runas: ubuntu
+              ApplicationStart:
+                - location: scripts/start.sh
+                  timeout: 180 # AI 라이브러리 로딩 시간 고려
+                  runas: ubuntu
+            ```
+            
+        - `stop.sh`
+            
+            ```bash
+            #!/bin/bash
+            PID=$(pgrep -f 'uvicorn main:app')
+            
+            if [ -z "$PID" ]; then
+              echo ">>> 구동 중인 AI 애플리케이션이 없습니다."
+            else
+              kill -15 $PID
+              sleep 3
+            fi
+            ```
+            
+        - `start.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/ai"
+            VENV_PATH="$PROJECT_ROOT/venv"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # [에러 핸들러]
+            error_handler() {
+              echo ">>> [Error] AI 서버 실행 실패"
+              bash $DISCORD_SCRIPT "배포 실패 (AI)" "ApplicationStart(Pip/Uvicorn) 단계에서 에러가 발생했습니다.\n로그를 확인해주세요." "fail"
+            }
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            # 시작 알림
+            bash $DISCORD_SCRIPT "배포 시작 (AI)" "FastAPI 가상환경 설정 및 구동을 시작합니다." "info"
+            
+            echo ">>> [Start] 가상환경 설정 및 패키지 설치"
+            if [ ! -d "$VENV_PATH" ]; then
+                echo ">>> 가상환경 생성 중..."
+                python3 -m venv $VENV_PATH
+            fi
+            
+            # 가상환경 활성화
+            source $VENV_PATH/bin/activate
+            
+            # 의존성 설치
+            pip install -r requirements.txt
+            
+            echo ">>> [Start] Uvicorn 서버 실행"
+            # 환경변수는 Python 코드(boto3) 내부에서 로드됨
+            nohup uvicorn main:app --host 0.0.0.0 --port 8000 > app.log 2>&1 &
+            
+            # 프로세스 생성 확인
+            sleep 2
+            PID=$(pgrep -f 'uvicorn main:app')
+            
+            if [ -z "$PID" ]; then
+              echo ">>> 프로세스가 실행되지 않았습니다."
+              exit 1 # trap 발동
+            fi
+            
+            echo ">>> PID: $PID 실행 확인됨"
+            ```
+            
+        - `validate.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/ai"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # [에러 핸들러]
+            error_handler() {
+              bash $DISCORD_SCRIPT "헬스 체크 실패 (AI)" "AI 서버가 응답하지 않습니다. (/health 엔드포인트 확인 필요)" "fail"
+            }
+            trap 'error_handler' ERR
+            
+            # --------------------------------------------------------
+            
+            echo ">>> [Validate] AI Server Health Check"
+            
+            for i in {1..10}; do
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/health)
+              
+              if [ "$response" == "200" ]; then
+                echo ">>> AI Server 정상 동작 확인"
+                
+                # 최종 성공 알림
+                bash $DISCORD_SCRIPT "배포 완료 (AI)" "헬스 체크 통과! 모델 서빙 준비 완료." "success"
+                exit 0
+              fi
+              
+              bash $DISCORD_SCRIPT "AI 구동 대기중... ($i/10)" "응답 코드: $response" "info"
+              sleep 5
+            done
+            
+            echo ">>> AI Server 구동 실패"
+            exit 1 # -> trap 발동
+            ```  
+
+### 3.2.2. 스테이징 서버
+
+<img width="631" height="2581" alt="스테이징서버 배포 흐름도" src="https://github.com/user-attachments/assets/d91b18a0-b998-40cb-bf68-f80a3ecc2c4a" />
+
+배포방식 요약
+
+- Blue/Green 배포
+    - 단일 인스턴스 환경에서 Blue/Green 구현하기 위해 Port 스위칭 사용
+- Spot Instance 사용으로 비용 절감
+    - AWS ASG를 사용하여 Spot Instance 중단 시 자동 복구 설정
+    - 배포 시 인스턴스가 꺼져있는 경우, ASG가 새 인스턴스 실행 후 배포 진행
+- Port Switching으로 인한 일시적 리소스 2배 소모에 대한 대응
+    - 후술 한 여러 해결책 중, 서비스 구현에 따라 택1 하여 대응
+        1. JVM 힙 메모리 용량 제한(실행 시 `-Xmx` 옵션 적용)
+        2. Swap 메모리 적극적 설정(기본 4GB 설정 예정)
+        3. Startup CPU 제어( BE 시작시 CPU 사용률 증가. t3 Burst 기능 사용(기본 동작))
+        4. OOM Killer 우선순위 조정 (새로 뜬 프로세스에 높은 점수를 줘 메모리 부족 시 새 프로세스 희생)
+
+필수 설정 사항
+
+- EC2 및 ASG
+    - 인스턴스 타입: t3.medium(Spot Instance)
+    - 스왑메모리: 4GB
+    - 서버 초기 설정 스크립트 (포트스위칭을 위한 Nginx 설정 포함)
+        
+        ```bash
+        #!/bin/bash
+        # 1. 시스템 업데이트 및 필수 패키지 설치
+        sudo apt-get update -y
+        sudo apt-get install -y ruby wget curl git jq awscli
+        
+        # 2. Swap 메모리 4GB 설정 (필수)
+        sudo fallocate -l 4G /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
+        echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+        
+        # 3. CodeDeploy Agent 설치
+        cd /home/ubuntu
+        wget https://aws-codedeploy-ap-northeast-2.s3.ap-northeast-2.amazonaws.com/latest/install
+        chmod +x ./install
+        sudo ./install auto
+        
+        # 4. Runtimes 설치
+        # 4-1. Java 21 (Temurin)
+        wget -O - https://packages.adoptium.net/artifactory/api/gpg/key/public | sudo apt-key add -
+        echo "deb https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print$2}' /etc/os-release) main" | sudo tee /etc/apt/sources.list.d/adoptium.list
+        sudo apt-get update
+        sudo apt-get install -y temurin-21-jdk
+        
+        # 5. 디렉토리 구조 생성 및 권한 설정
+        # 각 서비스(Backend, Frontend, AI)가 위치할 폴더를 미리 생성합니다.
+        mkdir -p /home/ubuntu/apps/{backend,frontend,ai}
+        
+        # 생성된 폴더의 소유권을 ubuntu 유저에게 부여하여 
+        # CodeDeploy Agent(ubuntu 유저로 실행됨)가 쓰기 권한을 갖도록 합니다.
+        sudo chown -R ubuntu:ubuntu /home/ubuntu/apps
+        
+        # 6. [Staging 전용] Nginx Blue/Green 초기 설정 (BE + AI)
+        sudo apt-get install -y nginx
+        
+        # 6-1. Backend용 동적 포트 파일 (기본 8080)
+        echo 'set $service_url http://127.0.0.1:8080;' | sudo tee /etc/nginx/conf.d/service-url.inc
+        
+        # 6-2. AI용 동적 포트 파일 (기본 8000)
+        echo 'set $ai_service_url http://127.0.0.1:8000;' | sudo tee /etc/nginx/conf.d/ai-service-url.inc
+        
+        # 6-3. Nginx 메인 설정 (Reverse Proxy)
+        cat <<EOF | sudo tee /etc/nginx/sites-available/default
+        server {
+            listen 80;
+            server_name _;
+        
+            # Backend (Root)
+            include /etc/nginx/conf.d/service-url.inc;
+            location / {
+                proxy_pass \$service_url;
+                proxy_set_header Host \$host;
+                proxy_set_header X-Real-IP \$remote_addr;
+            }
+        
+            # AI Server (Prefix: /api/ai 또는 내부 호출용 포트 분리 가능)
+            # 여기서는 /ai 경로로 들어오면 AI 서버로 보낸다고 가정
+            include /etc/nginx/conf.d/ai-service-url.inc;
+            location /ai/ {
+                proxy_pass \$ai_service_url;
+                proxy_set_header Host \$host;
+                proxy_set_header X-Real-IP \$remote_addr;
+                # FastAPI 문서(Swagger) 등을 위해 rewrite 필요할 수 있음
+                rewrite ^/ai/(.*)\$ /\$1 break;
+            }
+        }
+        EOF
+        
+        sudo nginx -t
+        sudo systemctl restart nginx
+        ```
+        
+- AWS CodeDeploy 배포 그룹 설정
+    - 배포 유형: In-Place 배포(단일 서버이므로 AWS 입장에서는 In-Place / 내부 스크립트로 Blue/Green 구현)
+    - 환경 구성: Auto Scaling Group선택
+    - 배포 설정: `CodeDeployDefault.OneAtATime`
+    - IAM Role: `AmazonSSMReadOnlyAccess` 필수
+    - 로드밸런서: 설정 해제(Nginx가 로드밸런서 역할)
+
+- 서비스 별 설정 및 스크립트
+    - BE(Spring Boot)
+        - 전략: Blue/Green 배포 8080↔ 8081 포트스위칭
+        - `appspec.yml`
+            
+            ```yaml
+            version: 0.0
+            os: linux
+            files:
+              - source: /
+                destination: /home/ubuntu/apps/backend
+                overwrite: true
+            
+            permissions:
+              - object: /home/ubuntu/apps/backend/scripts
+                pattern: "**"
+                owner: ubuntu
+                group: ubuntu
+                mode: 755
+            
+            hooks:
+              # Stop 단계는 생략 (새 버전 띄우고 스위칭 후 종료함)
+              ApplicationStart:
+                - location: scripts/start.sh
+                  timeout: 120
+                  runas: ubuntu
+              ValidateService:
+                - location: scripts/validate_and_switch.sh
+                  timeout: 180
+                  runas: ubuntu
+            ```
+            
+        - `start.sh` (유휴 포트 찾기 및 실행)
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/backend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # 현재 구동 중인 포트 확인 (service-url.inc 파싱)
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/service-url.inc)
+            
+            if [ "$CURRENT_PORT" == "8080" ]; then
+              TARGET_PORT=8081
+              PROFILE="green"
+            else
+              TARGET_PORT=8080
+              PROFILE="blue"
+            fi
+            
+            # 시작 알림
+            bash $DISCORD_SCRIPT "스테이징 배포 시작 (Backend)" "Target Port: $TARGET_PORT ($PROFILE)로 배포를 시작합니다." "info"
+            
+            # [3] 새 포트에서 앱 실행 (AWS SDK가 환경변수 로드)
+            # -Dserver.port 옵션으로 포트 동적 할당
+            nohup java -jar -Dserver.port=$TARGET_PORT backend.jar > app.log 2>&1 &
+            
+            echo ">>> $TARGET_PORT 포트에서 애플리케이션 실행 중..."
+            ```
+            
+        - `validate_and_switch.sh` (검증 및 스위칭 후 기존 서비스 종료)
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/backend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # 현재 실행하려는 타겟 포트 재확인
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/service-url.inc)
+            if [ "$CURRENT_PORT" == "8080" ]; then TARGET_PORT=8081; else TARGET_PORT=8080; fi
+            
+            # Health Check
+            echo ">>> Health Check 시작 (Port: $TARGET_PORT)"
+            for i in {1..10}; do
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:$TARGET_PORT/health)
+              if [ "$response" == "200" ]; then
+                break
+              fi
+              
+              # ... (대기 로그) ...
+              
+              # 자동 롤백 로직
+              if [ $i -eq 10 ]; then
+                 echo ">>> [Auto Rollback] Health Check 실패."
+                 bash $DISCORD_SCRIPT "배포 실패 & 자동 롤백 (Backend)" "Nginx 전환 없이 신규 프로세스를 종료합니다." "fail"
+                 
+                 # 새 프로세스 종료
+                 PID=$(lsof -t -i:$TARGET_PORT)
+                 if [ -n "$PID" ]; then kill -15 $PID; fi
+                 
+                 exit 1 # CodeDeploy Fail 처리
+              fi
+            done
+            
+            # Nginx 스위칭 (트래픽 전환)
+            echo ">>> Nginx Port Switching ($CURRENT_PORT -> $TARGET_PORT)"
+            echo "set \$service_url http://127.0.0.1:$TARGET_PORT;" | sudo tee /etc/nginx/conf.d/service-url.inc
+            sudo nginx -s reload
+            
+            bash $DISCORD_SCRIPT "배포 완료 (Staging)" "Nginx 포트 전환 완료. ($TARGET_PORT)" "success"
+            
+            # 구 버전 종료 (Graceful Shutdown)
+            echo ">>> 구 버전 프로세스 종료 (Port: $CURRENT_PORT)"
+            OLD_PID=$(lsof -t -i:$CURRENT_PORT)
+            if [ -n "$OLD_PID" ]; then kill -15 $OLD_PID; fi
+            ```
+            
+    
+    - FE(Next.js) + PM2
+        - 배포 전략: PM2의 `reload` 기능 활용하여 무중단 재시작 구현
+        - `appspec.yml` , `install.sh`, `validate.sh` 는 개발서버와 동일
+        - `start.sh`
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/frontend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # 시작 알림
+            bash $DISCORD_SCRIPT "스테이징 배포 시작 (Frontend)" "PM2 Zero-downtime Reload를 시도합니다." "info"
+            
+            cd $PROJECT_ROOT
+            
+            # PM2 Reload (프로세스가 없으면 Start, 있으면 Reload)
+            if pm2 list | grep -q "frontend"; then
+                pm2 reload frontend --update-env
+                echo ">>> PM2 Reload Complete"
+            else
+                pm2 start npm --name "frontend" -- start
+                echo ">>> PM2 Start Complete"
+            fi
+            ```
+            
+    - AI(fastAPI)
+        - 배포 전략
+        - `appspec.yml`
+            
+            ```yaml
+            version: 0.0
+            os: linux
+            files:
+              - source: /
+                destination: /home/ubuntu/apps/ai
+                overwrite: true
+            permissions:
+              - object: /home/ubuntu/apps/ai/scripts
+                pattern: "**"
+                owner: ubuntu
+                group: ubuntu
+                mode: 755
+            hooks:
+              ApplicationStart:
+                - location: scripts/start.sh
+                  timeout: 180
+                  runas: ubuntu
+              ValidateService:
+                - location: scripts/validate_and_switch.sh
+                  timeout: 120
+                  runas: ubuntu
+            ```
+            
+        - `start.sh` (포트 결정 및 실행)
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/ai"
+            VENV_PATH="$PROJECT_ROOT/venv"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # 현재 AI 포트 확인 (ai-service-url.inc 파싱)
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/ai-service-url.inc)
+            
+            if [ "$CURRENT_PORT" == "8000" ]; then
+              TARGET_PORT=8001
+              PROFILE="green"
+            else
+              TARGET_PORT=8000
+              PROFILE="blue"
+            fi
+            
+            bash $DISCORD_SCRIPT "스테이징 배포 시작 (AI)" "Target Port: $TARGET_PORT ($PROFILE)" "info"
+            
+            # 가상환경 및 패키지 설치
+            if [ ! -d "$VENV_PATH" ]; then python3 -m venv $VENV_PATH; fi
+            source $VENV_PATH/bin/activate
+            pip install -r requirements.txt
+            
+            # 새 포트에서 앱 실행
+            # AWS SDK(boto3)가 코드 레벨에서 환경변수 로드함
+            echo ">>> Uvicorn 실행 (Port: $TARGET_PORT)"
+            nohup uvicorn main:app --host 0.0.0.0 --port $TARGET_PORT > app.log 2>&1 &
+            ```
+            
+        - `validate_and_switch.sh` (검증 및 자동 롤백 로직)
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/ai"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # 현재 포트와 타겟 포트 다시 확인
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/ai-service-url.inc)
+            if [ "$CURRENT_PORT" == "8000" ]; then TARGET_PORT=8001; else TARGET_PORT=8000; fi
+            
+            echo ">>> [Validate] AI Health Check (Port: $TARGET_PORT)"
+            
+            # Health Check (10회 시도)
+            for i in {1..10}; do
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:$TARGET_PORT/health)
+              
+              if [ "$response" == "200" ]; then
+                echo ">>> Health Check 성공!"
+                break
+              fi
+              
+              bash $DISCORD_SCRIPT "AI 검증 대기중... ($i/10)" "Port: $TARGET_PORT 응답: $response" "info"
+              sleep 5
+              
+              # 자동 롤백 로직
+              if [ $i -eq 10 ]; then
+                 echo ">>> [Auto Rollback] 배포 실패 감지."
+                 bash $DISCORD_SCRIPT "배포 실패 & 자동 롤백 (AI)" "Health Check 실패. Nginx를 전환하지 않고 새 프로세스를 종료합니다." "fail"
+                 
+                 # 새 프로세스 강제 종료 (롤백 수행)
+                 # fuser -k -n tcp $TARGET_PORT (또는 kill -9 PID)
+                 # Ubuntu에서는 fuser가 없을 수 있으므로 pgrep/kill 사용 권장
+                 PID=$(lsof -t -i:$TARGET_PORT)
+                 if [ -n "$PID" ]; then kill -9 $PID; fi
+            
+                 # 스크립트 실패 처리 -> CodeDeploy 상태 'Fail'로 기록됨
+                 exit 1 
+              fi
+            done
+            
+            # Nginx 스위칭 (배포 성공 시)
+            echo ">>> [Switch] Nginx Port Switching ($CURRENT_PORT -> $TARGET_PORT)"
+            echo "set \$ai_service_url http://127.0.0.1:$TARGET_PORT;" | sudo tee /etc/nginx/conf.d/ai-service-url.inc
+            sudo nginx -s reload
+            
+            bash $DISCORD_SCRIPT "배포 완료 (AI)" "Nginx 포트 전환 완료 ($TARGET_PORT). 정상 서비스 중입니다." "success"
+            
+            # 구 버전 종료 (Graceful Shutdown)
+            # 사용자의 AI API 응답 대기를 위해 30초 부여
+            echo ">>> [Cleanup] 구 버전 종료 (Port: $CURRENT_PORT)"
+            OLD_PID=$(lsof -t -i:$CURRENT_PORT)
+            if [ -n "$OLD_PID" ]; then kill -15 $OLD_PID; fi
+            ```
+           
+
+### 3.2.3. 운영 서버
+
+<img width="621" height="2302" alt="운영서버 배포 흐름도" src="https://github.com/user-attachments/assets/ab4e01c7-0cd5-403f-be5d-4a975a3b45a7" />
+
+운영서버 특성
+
+- 안정성 및 가용성이 최우선
+- 수동 승인을 트리거로 배포, 보수적인 롤백 및 모니터링 전략 필요
+
+배포 방식 요약
+
+- Blue/Green 배포(포트 스위칭)
+- 수동 승인
+- 보수적 검증과 롤백
+    - 스테이징보다 더 긴 Health Check 및 종료 대기 시간
+    - 배포 실패 시 무조건 자동 롤백 실행(트래픽 전환 차단)
+    - 배포 성공 후 로직 상 문제 발생 시 CodeDeploy 재배포 기능을 이용한 수동 롤백 가능
+
+필수 설정사항
+
+- 인스턴스 타입: t3.large
+- 스왑메모리: 4~8GB
+- 서버 초기 설정 스크립트
+    - 스테이징 서버와 스왑메모리 및 JVM 힙 메모리 설정 제외 동일.
+    - Nginx 설정 동일
+- AWS CodeDeploy 배포 그룹 설정
+    - 배포 유형: In-Place 배포 (단일 인스턴스 내부 스크립트로 B/G 구현)
+    - 환경 구성: `CodeDeployDefault.OneAtATime`
+    - IAM Role: `AmazonSSMReadOnlyAccess`
+    - 로드밸런서: 설정 해제 (Nginx가 역할 대체)
+    - 롤백 구성: 배포 실패시 자동 롤백 활성화
+
+
+- 서비스 별 설정 및 스크립트
+    - BE(Spring Boot)
+        - `appspec.yml` : 스테이징과 동일
+        - `start.sh` (메모리 설정 차이)
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/backend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            cd $PROJECT_ROOT
+            
+            # 현재 구동 중인 포트 확인
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/service-url.inc)
+            if [ "$CURRENT_PORT" == "8080" ]; then
+              TARGET_PORT=8081
+              PROFILE="green"
+            else
+              TARGET_PORT=8080
+              PROFILE="blue"
+            fi
+            
+            # 시작 알림
+            bash $DISCORD_SCRIPT "운영 배포 시작 (Backend)" "Target Port: $TARGET_PORT ($PROFILE)" "info"
+            
+            # 새 포트에서 앱 실행 (Prod 환경에 맞춰 메모리 상향)
+            # t3.large(8GB) 기준: Heap 2GB~4GB 할당 설정 필요
+            nohup java -jar -Xms2048m -Xmx4096m -Dserver.port=$TARGET_PORT backend.jar > app.log 2>&1 &
+            
+            echo ">>> $TARGET_PORT 포트에서 애플리케이션 실행 중..."
+            ```
+            
+        - `validate_and_switch.sh` (종료 대기 시간 60초 및 헬스체크 수 증가)
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/backend"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/service-url.inc)
+            if [ "$CURRENT_PORT" == "8080" ]; then TARGET_PORT=8081; else TARGET_PORT=8080; fi
+            
+            # Health Check (20회 시도)
+            echo ">>> Health Check 시작 (Port: $TARGET_PORT)"
+            for i in {1..20}; do
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:$TARGET_PORT/health)
+              if [ "$response" == "200" ]; then break; fi
+            
+              bash $DISCORD_SCRIPT "검증 대기중... ($i/20)" "Port: $TARGET_PORT" "info"
+              sleep 5
+            
+              if [ $i -eq 20 ]; then
+                 bash $DISCORD_SCRIPT "❌ 배포 실패 & 자동 롤백 (Backend)" "Prod Health Check 실패." "fail"
+                 PID=$(lsof -t -i:$TARGET_PORT)
+                 if [ -n "$PID" ]; then kill -15 $PID; fi
+                 exit 1
+              fi
+            done
+            
+            # Nginx 스위칭
+            echo "set \$service_url http://127.0.0.1:$TARGET_PORT;" | sudo tee /etc/nginx/conf.d/service-url.inc
+            sudo nginx -s reload
+            
+            bash $DISCORD_SCRIPT "배포 완료 (Production)" "Nginx 포트 전환 완료. ($TARGET_PORT)" "success"
+            
+            # 구 버전 종료 (Grace Period 60초 + graceful down 30초)
+            echo ">>> 기존 연결 종료 대기 (60초)..."
+            sleep 60
+            OLD_PID=$(lsof -t -i:$CURRENT_PORT)
+            if [ -n "$OLD_PID" ]; then kill -15 $OLD_PID;
+            fi
+            ```
+            
+    - FE(Next.js)
+        - 스테이징 서버와 동일한 무중단 배포 전략
+        - 스테이징 서버와 스크립트 전체 동일
+    - AI(FastAPI)
+        - `start.sh` : 스테이징 서버와 동일
+        - `validate_and_switch.sh`: Grace Period 60초 적용. 긴 추론 요청이 끊기지 않도록 보호.
+            
+            ```bash
+            #!/bin/bash
+            PROJECT_ROOT="/home/ubuntu/apps/ai"
+            DISCORD_SCRIPT="$PROJECT_ROOT/scripts/utils/discord.sh"
+            
+            # 현재 포트와 타겟 포트 다시 확인
+            CURRENT_PORT=$(grep -oP '127.0.0.1:\K\d+' /etc/nginx/conf.d/ai-service-url.inc)
+            if [ "$CURRENT_PORT" == "8000" ]; then TARGET_PORT=8001; else TARGET_PORT=8000; fi
+            
+            echo ">>> [Validate] AI Health Check (Port: $TARGET_PORT)"
+            
+            # Health Check (10회 시도)
+            for i in {1..10}; do
+              response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:$TARGET_PORT/health)
+              
+              if [ "$response" == "200" ]; then
+                echo ">>> Health Check 성공!"
+                break
+              fi
+              
+              bash $DISCORD_SCRIPT "AI 검증 대기중... ($i/10)" "Port: $TARGET_PORT 응답: $response" "info"
+              sleep 5
+              
+              # 자동 롤백 로직
+              if [ $i -eq 10 ]; then
+                 echo ">>> [Auto Rollback] 배포 실패 감지."
+                 bash $DISCORD_SCRIPT "배포 실패 & 자동 롤백 (AI)" "Health Check 실패. Nginx를 전환하지 않고 새 프로세스를 종료합니다." "fail"
+                 
+                 # 새 프로세스 강제 종료 (롤백 수행)
+                 # fuser -k -n tcp $TARGET_PORT (또는 kill -9 PID)
+                 # Ubuntu에서는 fuser가 없을 수 있으므로 pgrep/kill 사용 권장
+                 PID=$(lsof -t -i:$TARGET_PORT)
+                 if [ -n "$PID" ]; then kill -9 $PID; fi
+            
+                 # 스크립트 실패 처리 -> CodeDeploy 상태 'Fail'로 기록됨
+                 exit 1 
+              fi
+            done
+            
+            # Nginx 스위칭 (배포 성공 시)
+            echo ">>> [Switch] Nginx Port Switching ($CURRENT_PORT -> $TARGET_PORT)"
+            echo "set \$ai_service_url http://127.0.0.1:$TARGET_PORT;" | sudo tee /etc/nginx/conf.d/ai-service-url.inc
+            sudo nginx -s reload
+            
+            bash $DISCORD_SCRIPT "배포 완료 (AI)" "Nginx 포트 전환 완료 ($TARGET_PORT). 정상 서비스 중입니다." "success"
+            
+            # 구 버전 종료 (AI 요청 보호를 위해 60초 대기)
+            echo ">>> 기존 AI 요청 종료 대기 (60초)..."
+            sleep 60
+            OLD_PID=$(lsof -t -i:$CURRENT_PORT)
+            if [ -n "$OLD_PID" ]; then kill -15 $OLD_PID; fi
+            ```
