@@ -452,7 +452,7 @@
 
 ### ai_chat_messages
 
-<img width="1102" height="215" alt="erd_ai_chat_messages" src="https://github.com/user-attachments/assets/d1d295ca-bd5f-4080-b30a-9e5539f6075c" />
+<img width="1117" height="246" alt="erd_ai_chat_messages" src="https://github.com/user-attachments/assets/7ee67b95-fe55-4622-8bf6-323485dffe2c" />
 
 `ai_chat_messages` 테이블: 사용자가 챗봇과 나눈 메시지들이 저장되는 테이블
 
@@ -466,6 +466,7 @@
 - `room_id`: `ai_chat_rooms` 테이블을 참조하는 외래키(FK), `BIGINT`, `NOT NULL`
     - `Index(room_id, id)` → 특정 방의 대화 흐름(순서) 복원을 최적화하는 인덱스
     - `created_at`이 아닌 `id`를 인덱스로 사용한 이유 → 유니크한 값이 보장되어 정렬 불일치 문제 방지
+- `interview_id`: `ai_chat_interview` 테이블을 참조하는 외래키(FK), `BIGINT`, `NULL`
 - `role`: 채팅 메시지를 보낸 주체, `VARCHAR`, `NOT NULL`
 - `content`: 채팅 내용, `LONGTEXT`, `NOT NULL`
     - 매우 길어질 수 있는 AI 챗봇 답변의 특성을 고려하여 `LONGTEXT` 채택
