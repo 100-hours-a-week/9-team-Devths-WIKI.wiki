@@ -1333,4 +1333,238 @@
             sleep 60
             OLD_PID=$(lsof -t -i:$CURRENT_PORT)
             if [ -n "$OLD_PID" ]; then kill -15 $OLD_PID; fi
-            ```
+            ``
+
+
+# **4. 기술적 구현 명세**
+
+배포 파이프라인을 실제 인프라 환경에서 구현하기 위한 기술적 세부사항 및 설정 값 정의
+
+## **4.1. 무중단 배포 아키텍처**
+
+- 동적 포트 라우팅 (Dynamic Port Routing)
+    - Nginx가 고정된 포트가 아닌, 별도의 설정 파일을 통해 동적으로 프록시 대상을 변경할 수 있도록 구성
+    - 매커니즘
+        1. 배포 로직 시작 시 Idle 포트를 식별하여 애플리케이션 구동
+        2. Health Check 성공 시, `service-url.inc` 파일의 포트 정보 덮어쓰기
+        3. `nginx -s reload` 명령어를 통해 무중단 설정 갱신
+- 포트 결정 로직
+    - 현재 실행중인 포트를 확인 후, 배포 할 타켓 포트를 결정.
+    - 포트 감지: `grep` 명령어로 `service-url.inc` 파일 내부의 포트 번호 추출
+    - 이후 포트 토글 로직을 통해 변경
+
+## **4.2. 런타임 및 리소스 최적화**
+
+단일 인스턴스 내에서 다수의 서비스(BE, FE, AI, Nginx)가 동시에 구동되므로, 엄격한 리소스 관리, 최적화가 요구됨.
+
+- JVM 메모리 제어
+    - 배포 시 일시적으로 두개의 애플리케이션이 동시에 실행되는 구간 발생
+    - OOM(메모리 부족)으로 인한 종료를 방지하기 위해 힙 메모리를 제한
+    - 배포 순간의 메모리 스파이크 방지를 위한 `Xms`, `Xmx` 힙 메모리 제한 설정.
+- Swap Memory 활용
+    - 물리 메모리 부족(OOM) 상황을 방어하기 위해 서버별로 4~8GB Swap 메모리 설정
+    - `fallocate`를 사용하여 스왑 파일을 생성, `/etc/fstab`에 등록하여 재부팅 후에도 설정 유지
+- 서비스 격리
+    - 각 서비스 간 상호 간섭이 발생하지 않도록 독립된 디렉토리를 구성
+    - 디렉토리 구조
+        - BE: `/home/ubuntu/apps/be`
+        - FE: `/home/ubuntu/apps/fe`
+        - AI: `/home/ubuntu/apps/ai`
+
+## **4.3. AWS CodeDeploy 구성**
+
+AWS CodeDeploy의 [Lifecycle Hooks](https://docs.aws.amazon.com/ko_kr/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html) 를 사용하여 배포 단계 세분화 및 단계별 스크립트 모듈화
+
+### 4.3.1. Lifecycle Hooks
+
+- ApplicationStop
+    - 기존 실행 중인 서비스 프로세스 확인 및 종료
+    - B/G 배포 시 생략 (배포 실패 시 리소스 정리에 사용 가능)
+- AfterInstall
+    - S3에서 다운로드 한 Artifact의 권한 설정, 의존성 설치 진행
+- ApplicationStart
+    - 각 서비스 및 어플리케이션을 백그라운드 모드로 실행(nohup, pm2)
+    - JVM 옵션, 포트 설정 등 실행시점 설정내용 정리
+- ValidateService
+    - 실행 된 서비스의 Health Check 수행
+    - 검증 성공 시 Port Switch 및 구 버전 어플리케이션 프로세스 종료
+
+### 4.3.2. 스크립트 모듈화
+
+서비스별, 기능별로 스크립트를 분할하여 유지보수성 확보, 중복 감소
+
+- `scripts/start.sh`: 애플리케이션 구동 및 포트 할당
+- `scripts/stop.sh`: 프로세스 식별 및 종료 (Graceful Shutdown)
+- `scripts/validate_and_switch.sh`: 헬스 체크, Nginx Reload, 구 버전 정리
+
+## **4.4. 보안 강화 설정**
+
+- AWS ParameterStore에서 환경변수 주입
+    - `.env` 파일 작성 및 전송을 통한 환경변수 주입은 보안 위험을 야기(평문 키 및 PW 노출, 휴먼에러 등)
+    - 모든 민감정보를 암호화 하여 저장 및 관리
+    - 서버 내 애플리케이션 구동 시 AWS SDK를 통해 메모리에 값 로드
+
+# **5. 모니터링 및 운영**
+
+배포 파이프라인의 상태를 실시간 추적, 운영 장애 감지 및 전파, 데이터 보호를 위한 전략 수립
+
+## **5.1. 실시간 배포 알림 시스템**
+
+CodeDeploy 알림은 단순 성공/실패 여부만 확인 가능. 각 단계별(시작, 검증, 종료 및 결과)와 상세한 원인을 즉각 인지할 수 있도록 알림 시스템을 구축
+
+- `discord.sh`
+    - 디스코드 알림을 위한 스크립트
+    - `curl`을 캡슐화하여 재사용성을 높인 쉘 스크립트 모듈 구현.
+    - Webhook URL을 하드코딩하지 않고 AWS Parameter Store에서 조회하여 보안 강화
+    - 파일 경로: `/home/ubuntu/apps/{service}/scripts/utils/discord.sh` (서비스별로 각각 포함)
+    - 권한: `755`
+    
+    ```bash
+    #!/bin/bash
+    
+    # ------------------------------------------------------------------
+    # Usage: ./discord.sh "Title" "Description" "Status(success/fail/info)"
+    # ------------------------------------------------------------------
+    
+    TITLE=$1
+    MESSAGE=$2
+    STATUS=$3
+    
+    # Webhook URL
+    # AWS Parameter Store에서 Webhook URL 조회
+    # 리전은 서울(ap-northeast-2)로 고정
+    WEBHOOK_URL=$(aws ssm get-parameter \
+      --name "/global/discord_webhook" \
+      --with-decryption \
+      --query Parameter.Value \
+      --output text \
+      --region ap-northeast-2)
+    
+    # Status Color
+    if [ "$STATUS" == "fail" ]; then
+      COLOR=16711680 # Red (장애/실패)
+    elif [ "$STATUS" == "success" ]; then
+      COLOR=65280    # Green (성공/복구)
+    else
+      COLOR=3447003  # Blue (진행 중/정보)
+    fi
+    
+    # Payload
+    # JSON 포맷팅. 줄바꿈 문자 등을 처리하기 위해 cat <<EOF
+    PAYLOAD=$(cat <<EOF
+    {
+      "username": "Deploy Bot",
+      "avatar_url": "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
+      "embeds": [{
+        "title": "${TITLE}",
+        "description": "${MESSAGE}",
+        "color": ${COLOR},
+        "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)",
+        "footer": {
+          "text": "AWS CodeDeploy • $(hostname)"
+        }
+      }]
+    }
+    EOF
+    )
+    
+    # 알림 발송
+    # curl을 사용하여 비동기 전송
+    curl -H "Content-Type: application/json" -d "$PAYLOAD" "$WEBHOOK_URL" > /dev/null 2>&1
+    ```
+    
+- 단계별 상태 중계: 시작, 성공, 실패
+- 에러 핸들링 자동화: 리눅스 `trap` 명령어를 활용, 스크립트 비정상 종료 시 즉시 알림 전송.(개별 배포 스크립트에 포함)
+
+## **5.2. 리소스 및 로그 모니터링**
+
+단일 인스턴스 내 다중 서비스 구동에 맞게 개별 서비스 상태를 파악하기 위한 모니터링 필요
+
+### 5.2.1. 인스턴스 리소스 모니터링(CloudWatch)
+
+- 대상: 인스턴스 리소스(CPU 사용률, 메모리 점유율, 디스크 I/O, SWap 사용량, 네트워크 등)
+- 설정: AWS CloudWatch Agent를 설치하여 인스턴스 내부 지표 수집
+- 알림 설정
+    - CPU 사용률 80% 이상 5분 지속시 알림
+    - 메모리 여유공간 500MB 이하시 즉시 알림(OOM 경고)
+
+### 5.2.2. 로그 파일 관리
+
+디스크 용량 부족을 위한 로그파일 관리 정책 수립
+
+로그파일을 자동으로 압축, 백업 삭제, 로테이션을 수행하는 유틸리티(logrotate) 사용
+
+- 로그 경로
+    - Backend: `/home/ubuntu/apps/backend/app.log`
+    - Frontend: `~/.pm2/logs/` (PM2에서 관리)
+    - AI: `/home/ubuntu/apps/ai/app.log`
+    - CodeDeploy: `/var/log/aws/codedeploy-agent/`
+- [Logrotate](https://btcd.tistory.com/1087)설정: 리눅스 `Logrotate` 유틸리티 사용하여 일별 순환, 최대 7일 보관, 압축
+    
+    ```
+    # 대상 로그 파일 경로
+    /home/ubuntu/apps/be/*.log
+    /home/ubuntu/apps/ai/*.log
+    /home/ubuntu/apps/fe/*.log 
+    /var/log/aws/codedeploy-agent/codedeploy-agent.log
+    {
+        daily           # 매일 로테이트 실행
+        missingok       # 로그 파일이 없어도 에러 없이 넘어감
+        rotate30        # 최근 30개(30일치) 파일만 보관하고 나머지는 삭제
+        compress        # 지난 로그 파일은 gzip으로 압축하여 용량 절약 (.gz)
+        delaycompress   # 압축을 바로 하지 않고 하루 뒤에 수행 (현재 쓰기 중인 파일 보호)
+        notifempty      # 로그 내용이 비어있으면 로테이트 하지 않음
+        copytruncate    # 핵심: 현재 로그 파일을 복사(copy) 후 원본 내용을 비움(truncate).
+                        # 프로세스 재시작 없이 로그 파일을 나눌 수 있는 가장 안전한 방법.
+        create 0644 ubuntu ubuntu # 새 로그 파일 생성 시 권한 및 소유자 지정
+        dateext         # 백업 파일명에 날짜 추가 (app.log-20240101.gz)
+    }
+    ```
+    
+
+### 5.2.3. Artifact 관리
+
+빌드 결과물인 Artifact가 과도하게 쌓여 비용적, 성능적 문제를 일으키는 것을 방지하기 위해 Lifecycle 관리
+
+- 적용 대상: S3 내부의 빌드 산출물 객체 전체
+- 정책
+    - Transition to IA(Infrequent Access)
+        - 자주 접근하지 않는 오래된 빌드파일은 저렴한 스토리지클래스(Standard-IA)로 이동하여 보관 비용 약 40% 절약(서울 리전 기준 일반 S3 GB당 USD 0.025 / AI GB당 USD0.011로 50% 이상 비용 절감
+    - Expiration
+        - 생성 후 90일(3개월)이 지난 코드로 롤백하는 경우는 없음.
+        - 영구 삭제하여 비용 누수 차단
+
+## 5.3. 데이터 보호 및 백업
+
+배포 실패, 인스턴스 장애 등으로 인한 데이터 유실을 방지하기 위한 전략 수립
+
+### 5.3.1. 데이터베이스 백업
+
+- 로컬 DB 데이터를 보존하기 위해 EBS 볼륨 스냅샷을 주기적으로 생성
+    - 사용자가 적어 성능 영향이 적은 새벽 2~5시 사이에 스냅샷 생성 및 관리
+
+### 5.3.2. CodeDeploy 배포 이력
+
+- AWS CodeDeploy의 배포 이력 보존을 통해 기록 확인 및 롤백 가능
+
+## 5.4. 장애 전파 및 대응
+
+서버 운영 시 발생할 수 있는 장애 시나리오 별 대응 절차
+
+### 5.4.1. 배포 직후 Health Check 실패
+
+- 서버 내부 배포 스크립트 중 `validate_and_switch.sh`가 감지하여 exit1 반환
+- 자동 롤백 설정이 된 경우 CodeDeploy가 배포 상태 확인 후 자동 롤백 트리거
+- 트래픽 변경이 없어 구 버전 유지 → 사용자 영향 없음
+
+### 5.4.2. 배포 성공 후 로직 오류 발견
+
+- 디버깅, QA, 각종 알림 등을 통해 개발 및 운영진이 오류 인지
+- GitHub Actions에서 이전 버전으로 롤백 트리거 및 재배포 파이프라인 실행
+
+### 5.4.3. 서버 다운
+
+- 스테이징 서버: ASG가 HealthCheck 실패 감지 후 새 인스턴스 자동 실행 및 배포 로직 실행
+- 운영 서버: ASG를 통한 자동 복구 및 CloudWatch를 통한 알림 전파
+
+ 
