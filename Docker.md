@@ -42,7 +42,7 @@
 > 기술 선택의 기준은 `패키징 및 배포 속도, 리소스의 효율적 분할` 입니다.
 > 
 
-<img width="1238" height="662" alt="image" src="https://github.com/user-attachments/assets/b5de579b-5e21-418f-b005-2d3b99c8238c" />
+<img width="638" height="400" alt="image" src="https://github.com/user-attachments/assets/b5de579b-5e21-418f-b005-2d3b99c8238c" />
 
 
 [이미지 출처](https://www.netapp.com/ko/blog/containers-vs-vms/)
