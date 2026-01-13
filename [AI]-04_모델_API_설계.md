@@ -9,14 +9,10 @@
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
 | 1 | `/ai/ocr/extract` | POST | OCR 텍스트 추출 + 임베딩 저장 |  비동기 |
-| 2 | `/ai/file/embed` | POST | 텍스트 직접 입력 시 임베딩 저장 |  동기 |
-| 3 | `/ai/analyze` | POST | 분석 + 매칭도 |  스트리밍 |
-| 4 | `/ai/interview/question` | POST | 면접 질문/꼬리질문 생성 |  동기 |
-| 5 | `/ai/interview/save` | POST | 면접 Q&A 개별 저장 |  동기 |
-| 6 | `/ai/interview/report` | POST | 면접 평가 및 피드백 |  스트리밍 |
-| 7 | `/ai/chat` | POST | 대화 처리 (RAG + 에이전트) |  스트리밍 |
-| 8 | `/ai/calendar/parse` | POST | 일정 정보 파싱 |  동기 |
-| 9 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 |  비동기 |
+| 2 | `/ai/file/embed` | POST | 텍스트 데이터 임베딩 저장 |  동기 |
+| 3 | `/ai/chat` | POST | 모든 LLM 응답 (대화/분석/면접 질문/리포트) |  스트리밍 |
+| 4 | `/ai/calendar/parse` | POST | 일정 정보 파싱 |  동기 |
+| 5 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 |  비동기 |
 
 ---
 
@@ -144,9 +140,19 @@ sequenceDiagram
 
 ---
 
-## 2. 임베딩 저장
+## 2. 텍스트 데이터 임베딩 저장
 
-> **사용처:** 대화 시작 시 이력서/포트폴리오/채용공고를 **텍스트로 직접 입력**할 때 VectorDB에 임베딩 저장 
+> **사용처:** 이력서/포트폴리오/채용공고를 **텍스트로 입력받았을 때** VectorDB에 저장
+> 
+> **입력 형태**:
+> - 사용자가 직접 타이핑한 텍스트
+> - 복사-붙여넣기한 텍스트  
+> - 웹 에디터로 작성한 내용
+> 
+> 💡 **언제 사용하나요?**
+> - ✅ 채팅방에서 "이력서 내용을 직접 입력"할 때
+> - ✅ 게시판에서 "텍스트로 이력서 작성"할 때
+> - ❌ PDF/이미지 파일 업로드 시 (→ API 1번 `/ai/ocr/extract` 사용) 
 
 <details>
 <summary><b>2.1 API | Endpoint</b></summary>
@@ -154,7 +160,7 @@ sequenceDiagram
 | 항목 | 내용 |
 |------|------|
 | **Endpoint** | `POST /ai/file/embed` |
-| **용도** | 텍스트를 직접 입력한 경우 VectorDB에 임베딩하여 저장 |
+| **용도** | 텍스트 데이터를 VectorDB에 임베딩하여 저장 (OCR 불필요) |
 | **처리방식** | **동기** (텍스트만 처리하므로 빠름) |
 
 </details>
@@ -185,7 +191,7 @@ sequenceDiagram
   "type": "resume",
   "id": "resume_123",
   "user_id": "user_456",
-  "text": "마스킹된 이력서 텍스트..."
+  "text": "이름: 홍길동\n경력: 3년\n기술스택: React, TypeScript..."
 }
 ```
 
@@ -239,443 +245,28 @@ sequenceDiagram
 
 ---
 
-## 3. 분석 및 매칭도
+## 3. 모든 LLM 응답 (대화/분석/면접)
 
-> **사용처:** 이력서와 채용공고를 입력한 후 **"분석하기" 버튼 클릭** 시 강점/약점 분석 + 매칭 점수 산출
+> **사용처:** 
+> - **일반 대화**: 취업 관련 질문, RAG 기반 문서 검색
+> - **이력서/채용공고 분석**: "분석하기" 버튼 클릭 시
+> - **면접 질문 생성**: 면접 모드에서 첫 질문 및 꼬리질문
+> - **면접 리포트 생성**: 면접 종료 시 평가 및 피드백
+> - **캘린더 CRUD**: "일정 추가해줘" 등 에이전트 Tool 실행
 
 <details>
 <summary><b>3.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
-| **Endpoint** | `POST /ai/analyze` |
-| **용도** | 이력서/채용공고 분석 + 매칭도까지 한번에 처리 |
+| **Endpoint** | `POST /ai/chat` |
+| **용도** | 모든 LLM 기반 응답 생성 (대화, 분석, 면접, 리포트) + RAG + 에이전트 Tool |
 | **처리방식** | **스트리밍 (SSE)** |
 
 </details>
 
 <details>
 <summary><b>3.2 시퀀스 다이어그램</b></summary>
-
-```mermaid
-sequenceDiagram
-    participant BE as Backend
-    participant AI as AI Server
-    participant LLM as LLM
-
-    BE->>AI: POST /ai/analyze
-    AI->>LLM: 분석 요청
-    
-    loop SSE Streaming
-        LLM-->>AI: 청크 응답
-        AI-->>BE: data: {"type": "chunk", "content": "..."}
-    end
-    
-    AI-->>BE: data: {"type": "complete", "data": {...}}
-```
-
-</details>
-
-<details>
-<summary><b>3.3 Request</b></summary>
-
-```json
-{
-  "resume_id": "resume_123",
-  "posting_id": "posting_789",
-  "resume_text": "이력서 텍스트...",
-  "posting_text": "채용공고 텍스트..."
-}
-```
-
-</details>
-
-<details>
-<summary><b>3.4 Response (200)</b></summary>
-
-```json
-{
-  "success": true,
-  "resume_analysis": {
-    "strengths": ["프론트엔드 개발 경험 3년"],
-    "weaknesses": ["클라우드 경험 부족"],
-    "suggestions": ["AWS 자격증 취득 추천"]
-  },
-  "posting_analysis": {
-    "company": "카카오",
-    "position": "프론트엔드 개발자",
-    "required_skills": ["React", "TypeScript"]
-  },
-  "matching": {
-    "score": 85,
-    "grade": "A",
-    "matched_skills": ["React", "TypeScript"],
-    "missing_skills": ["GraphQL"]
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>3.5 필드 설명</b></summary>
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `resume_analysis.strengths` | array | 강점 목록 |
-| `resume_analysis.weaknesses` | array | 약점 목록 |
-| `matching.score` | number | 매칭 점수 (0-100) |
-| `matching.grade` | string | 등급 (A/B/C/D/F) |
-
-</details>
-
-<details>
-<summary><b>3.6 에러 코드 (예외처리)</b></summary>
-
-| 에러 코드 | HTTP | 설명 |
-|----------|------|------|
-| `INVALID_REQUEST` | 400 | 잘못된 요청 |
-| `LLM_ERROR` | 500 | LLM 호출 실패 |
-
-</details>
-
----
-
-## 4. 모의 면접 - 질문 생성
-
-> **사용처:** 면접 모드에서 **인성/기술 면접 선택 후 첫 질문 생성** 및 사용자 답변 후 **꼬리질문 생성**
-
-<details>
-<summary><b>4.1 API | Endpoint</b></summary>
-
-| 항목 | 내용 |
-|------|------|
-| **Endpoint** | `POST /ai/interview/question` |
-| **용도** | 첫 질문 또는 꼬리질문 생성 |
-| **처리방식** | **동기** |
-
-</details>
-
-<details>
-<summary><b>4.2 시퀀스 다이어그램</b></summary>
-
-```mermaid
-sequenceDiagram
-    participant BE as Backend
-    participant AI as AI Server
-    participant VDB as VectorDB
-    participant DB as MongoDB
-
-    BE->>AI: POST /ai/interview/question
-    AI->>VDB: 이력서/포트폴리오 RAG 검색
-    AI->>VDB: 이전 피드백 검색
-    AI->>DB: 세션 히스토리 조회
-    AI->>AI: LLM 질문 생성
-    AI-->>BE: { question, question_id }
-```
-
-</details>
-
-<details>
-<summary><b>4.3 Request</b></summary>
-
-```json
-{
-  "room_id": "room_001",
-  "session_id": "session_abc123",
-  "interview_type": "technical",
-  "resume_text": "이력서 텍스트...",
-  "posting_text": "채용공고 텍스트..."
-}
-```
-
-</details>
-
-<details>
-<summary><b>4.4 Response (200)</b></summary>
-
-```json
-{
-  "success": true,
-  "question_id": "q_001",
-  "question": "결제 시스템 연동 시 가장 어려웠던 부분은?",
-  "is_followup": true,
-  "question_number": 3
-}
-```
-
-</details>
-
-<details>
-<summary><b>4.5 필드 설명</b></summary>
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `question_id` | string | 질문 ID |
-| `question` | string | 생성된 질문 |
-| `is_followup` | boolean | 꼬리질문 여부 |
-| `question_number` | number | 현재 질문 번호 |
-
-</details>
-
-<details>
-<summary><b>4.6 에러 코드 (예외처리)</b></summary>
-
-| 에러 코드 | HTTP | 설명 |
-|----------|------|------|
-| `SESSION_NOT_FOUND` | 404 | 세션 없음 |
-| `MAX_QUESTIONS_REACHED` | 400 | 최대 질문 수 초과 |
-| `LLM_ERROR` | 500 | LLM 호출 실패 |
-
-</details>
-
----
-
-## 5. 모의 면접 - Q&A 저장
-
-> **사용처:** 면접 진행 중 **사용자 답변 입력 후 Q&A 쌍을 DB에 저장** (꼬리질문 맥락 유지용)
-
-<details>
-<summary><b>5.1 API | Endpoint</b></summary>
-
-| 항목 | 내용 |
-|------|------|
-| **Endpoint** | `POST /ai/interview/save` |
-| **용도** | 사용자 답변 후 Q&A 쌍을 DB에 저장 (꼬리질문 맥락 유지용) |
-| **처리방식** | **동기** (단순 저장이므로 빠름) |
-
-</details>
-
-<details>
-<summary><b>5.2 시퀀스 다이어그램</b></summary>
-
-```mermaid
-sequenceDiagram
-    participant BE as Backend
-    participant AI as AI Server
-    participant DB as MongoDB
-
-    BE->>AI: POST /ai/interview/save
-    AI->>DB: Q&A 저장
-    DB-->>AI: 저장 완료
-    AI-->>BE: { success, qa_id, saved_count }
-```
-
-</details>
-
-<details>
-<summary><b>5.3 Request</b></summary>
-
-```json
-{
-  "room_id": "room_001",
-  "session_id": "session_abc123",
-  "question_id": "q_001",
-  "question": "React의 Virtual DOM이 뭔가요?",
-  "answer": "실제 DOM과 비교해서 변경된 부분만 업데이트하는 거예요",
-  "is_followup": false,
-  "question_number": 1
-}
-```
-
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|------|------|
-| `room_id` | string | ✅ | 채팅방 ID |
-| `session_id` | string | ✅ | 면접 세션 ID |
-| `question_id` | string | ✅ | 질문 ID |
-| `question` | string | ✅ | 질문 내용 |
-| `answer` | string | ✅ | 사용자 답변 |
-| `is_followup` | boolean | ✅ | 꼬리질문 여부 |
-| `question_number` | number | ✅ | 질문 순서 |
-
-</details>
-
-<details>
-<summary><b>5.4 Response (200)</b></summary>
-
-```json
-{
-  "success": true,
-  "qa_id": "qa_001",
-  "session_id": "session_abc123",
-  "saved_count": 1,
-  "max_questions": 5
-}
-```
-
-</details>
-
-<details>
-<summary><b>5.5 필드 설명</b></summary>
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `success` | boolean | 저장 성공 여부 |
-| `qa_id` | string | 저장된 Q&A ID |
-| `session_id` | string | 면접 세션 ID |
-| `saved_count` | number | 현재까지 저장된 Q&A 수 |
-| `max_questions` | number | 최대 질문 수 |
-
-</details>
-
-<details>
-<summary><b>5.6 에러 코드 (예외처리)</b></summary>
-
-| 에러 코드 | HTTP | 설명 |
-|----------|------|------|
-| `SESSION_NOT_FOUND` | 404 | 세션 없음 |
-| `INVALID_REQUEST` | 400 | 잘못된 요청 |
-| `DB_ERROR` | 500 | DB 저장 실패 |
-
-</details>
-
----
-
-## 6. 모의 면접 - 평가 및 피드백
-
-> **사용처:** 면접 종료 시 (5개 질문 완료 또는 직접 종료) **전체 Q&A 기반 평가 리포트 생성**
-
-<details>
-<summary><b>6.1 API | Endpoint</b></summary>
-
-| 항목 | 내용 |
-|------|------|
-| **Endpoint** | `POST /ai/interview/report` |
-| **용도** | 면접 종료 시 DB에 저장된 Q&A 기반으로 평가 및 피드백 제공 |
-| **처리방식** | **스트리밍 (SSE)** |
-
-</details>
-
-<details>
-<summary><b>6.2 시퀀스 다이어그램</b></summary>
-
-```mermaid
-sequenceDiagram
-    participant BE as Backend
-    participant AI as AI Server
-    participant DB as MongoDB
-    participant VDB as VectorDB
-    participant LLM as LLM
-
-    BE->>AI: POST /ai/interview/report
-    AI->>DB: session_id로 Q&A 조회
-    AI->>VDB: 유사 면접 결과 검색
-    AI->>LLM: 리포트 생성 요청
-    
-    loop SSE Streaming
-        LLM-->>AI: 청크 응답
-        AI-->>BE: data: {"type": "chunk", "content": "..."}
-    end
-    
-    AI->>VDB: 면접 결과 임베딩 저장
-    AI-->>BE: data: {"type": "complete", "data": {...}}
-```
-
-</details>
-
-<details>
-<summary><b>6.3 Request</b></summary>
-
-```json
-{
-  "room_id": "room_001",
-  "session_id": "session_abc123",
-  "interview_type": "technical",
-  "resume_text": "이력서 텍스트...",
-  "posting_text": "채용공고 텍스트...",
-  "ended_by": "auto"
-}
-```
-
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|------|------|
-| `room_id` | string | ✅ | 채팅방 ID |
-| `session_id` | string | ✅ | 면접 세션 ID |
-| `interview_type` | string | ✅ | `personality`, `technical` |
-| `resume_text` | string | ✅ | 이력서 텍스트 |
-| `posting_text` | string | ❌ | 채용공고 텍스트 |
-| `ended_by` | string | ✅ | `auto` (5개 완료) / `manual` (직접 종료) |
-
-</details>
-
-<details>
-<summary><b>6.4 Response (200)</b></summary>
-
-```json
-{
-  "success": true,
-  "room_id": "room_001",
-  "session_id": "session_abc123",
-  "evaluations": [
-    {
-      "qa_id": "qa_001",
-      "question": "React의 Virtual DOM이 뭔가요?",
-      "answer": "실제 DOM과 비교해서...",
-      "score": 80,
-      "good_points": ["Virtual DOM의 기본 개념을 잘 이해하고 있음"],
-      "improvements": ["Reconciliation 알고리즘 설명 추가하면 좋음"]
-    }
-  ],
-  "report": {
-    "total_score": 78,
-    "grade": "B+",
-    "strength_patterns": ["기술 개념에 대한 이해도가 높음"],
-    "weakness_patterns": ["심화 개념 설명이 부족함"],
-    "learning_guide": ["React 심화 개념 학습 권장"]
-  }
-}
-```
-
-</details>
-
-<details>
-<summary><b>6.5 필드 설명</b></summary>
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `evaluations` | array | 개별 Q&A 평가 목록 |
-| `evaluations[].score` | number | 개별 점수 (0-100) |
-| `evaluations[].good_points` | array | 잘한 점 |
-| `evaluations[].improvements` | array | 개선점 |
-| `report.total_score` | number | 총점 |
-| `report.grade` | string | 등급 (A+~F) |
-| `report.strength_patterns` | array | 강점 패턴 |
-| `report.weakness_patterns` | array | 약점 패턴 |
-| `report.learning_guide` | array | 학습 가이드 |
-
-</details>
-
-<details>
-<summary><b>6.6 에러 코드 (예외처리)</b></summary>
-
-| 에러 코드 | HTTP | 설명 |
-|----------|------|------|
-| `SESSION_NOT_FOUND` | 404 | 세션 없음 |
-| `NO_QA_DATA` | 400 | 저장된 Q&A 없음 |
-| `LLM_ERROR` | 500 | LLM 호출 실패 |
-| `VECTORDB_ERROR` | 500 | VectorDB 저장 실패 |
-
-</details>
-
----
-
-## 7. 대화 처리 (RAG + 에이전트)
-
-> **사용처:** 일반 대화, 취업 관련 질문, **캘린더 CRUD ("일정 추가해줘")** 등 챗봇의 모든 대화 처리
-
-<details>
-<summary><b>7.1 API | Endpoint</b></summary>
-
-| 항목 | 내용 |
-|------|------|
-| **Endpoint** | `POST /ai/chat` |
-| **용도** | 일반 대화 + RAG 기반 문서 검색 + 에이전트 Tool 실행 |
-| **처리방식** | **스트리밍 (SSE)** |
-
-</details>
-
-<details>
-<summary><b>7.2 시퀀스 다이어그램</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -704,7 +295,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>7.3 Request</b></summary>
+<summary><b>3.3 Request</b></summary>
 
 **일반 대화:**
 ```json
@@ -735,7 +326,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>7.4 Response (200)</b></summary>
+<summary><b>3.4 Response (200)</b></summary>
 
 **일반 응답:**
 ```json
@@ -764,7 +355,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>7.5 필드 설명</b></summary>
+<summary><b>3.5 필드 설명</b></summary>
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -785,7 +376,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>7.6 에러 코드 (예외처리)</b></summary>
+<summary><b>3.6 에러 코드 (예외처리)</b></summary>
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
@@ -798,12 +389,12 @@ sequenceDiagram
 
 ---
 
-## 8. 캘린더 일정 파싱
+## 4. 캘린더 일정 파싱
 
 > **사용처:** 캘린더 화면에서 **일정 추가 모달**에 채용공고 파일/텍스트 입력 시 회사명, 전형 일정 자동 추출
 
 <details>
-<summary><b>8.1 API | Endpoint</b></summary>
+<summary><b>4.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
@@ -814,7 +405,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>8.2 시퀀스 다이어그램</b></summary>
+<summary><b>4.2 시퀀스 다이어그램</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -833,7 +424,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>8.3 Request</b></summary>
+<summary><b>4.3 Request</b></summary>
 
 ```json
 {
@@ -850,7 +441,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>8.4 Response (200)</b></summary>
+<summary><b>4.4 Response (200)</b></summary>
 
 ```json
 {
@@ -869,7 +460,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>8.5 필드 설명</b></summary>
+<summary><b>4.5 필드 설명</b></summary>
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -884,7 +475,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>8.6 에러 코드 (예외처리)</b></summary>
+<summary><b>4.6 에러 코드 (예외처리)</b></summary>
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
@@ -896,12 +487,12 @@ sequenceDiagram
 
 ---
 
-## 9. 게시판 첨부파일 마스킹
+## 5. 게시판 첨부파일 마스킹
 
 > **사용처:** 게시판에서 **게시글 작성 시 첨부파일 업로드** 시 이름, 전화번호, 이메일 등 개인정보 자동 마스킹
 
 <details>
-<summary><b>9.1 API | Endpoint</b></summary>
+<summary><b>5.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
@@ -912,7 +503,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>9.2 시퀀스 다이어그램</b></summary>
+<summary><b>5.2 시퀀스 다이어그램</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -940,7 +531,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>9.3 Request</b></summary>
+<summary><b>5.3 Request</b></summary>
 
 ```json
 {
@@ -957,7 +548,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>9.4 Response (200)</b></summary>
+<summary><b>5.4 Response (200)</b></summary>
 
 **즉시 응답:**
 ```json
@@ -989,7 +580,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>9.5 필드 설명</b></summary>
+<summary><b>5.5 필드 설명</b></summary>
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -1006,7 +597,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>9.6 에러 코드 (예외처리)</b></summary>
+<summary><b>5.6 에러 코드 (예외처리)</b></summary>
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
@@ -1178,7 +769,7 @@ X-RateLimit-Reset: 1640995200
 | 파일 임베딩 | **AI** | VectorDB |
 | 분석 결과 JSON | **Backend** (AI 응답 받아서) | MongoDB |
 | 채팅 메시지 | **Backend** (AI 응답 받아서) | MongoDB |
-| 면접 Q&A | **AI** (매 답변마다 개별 저장) | MongoDB |
+| 면접 Q&A | **Backend** (AI 응답 받아서) | MongoDB |
 | 면접 결과 임베딩 | **AI** (리포트 생성 후) | VectorDB |
 | 게시판 마스킹 파일 | **Backend** (AI 응답 받아서) | S3 |
 
@@ -1219,25 +810,32 @@ AI는 "어떤 Tool을 실행할지" 결정만 하고, 실제 실행은 Backend�
 ```
 [일반 대화 중]
           ↓
-[면접 모드 시작] → session_id 생성
+[면접 모드 시작] → Backend가 session_id 생성
           ↓
 "현재 면접 모드입니다" 메시지 출력
           ↓
 [인성/기술 선택]
           ↓
-POST /ai/interview/question (첫 질문)
+POST /ai/chat (context: "면접 질문 생성")
           ↓
-[사용자 답변] → POST /ai/interview/save (Q&A 저장)
+[사용자 답변] → Backend가 Q&A를 DB에 저장
           ↓
-POST /ai/interview/question (꼬리질문)
+POST /ai/chat (context: "꼬리질문 생성")
           ↓
 ... 반복 (최대 5개) ...
           ↓
 [면접 종료]
           ↓
-POST /ai/interview/report (리포트 생성)
+POST /ai/chat (context: "면접 리포트 생성")
+          ↓
+Backend가 스트리밍 응답을 평문으로 저장
           ↓
 [일반 대화 모드로 복귀]
 ```
+
+**핵심 포인트:**
+- 모든 LLM 응답(질문, 리포트, 분석)은 `/ai/chat` 하나로 통합
+- Backend가 `context` 파라미터로 모드 구분 (일반 대화 / 분석 / 면접 질문 / 면접 리포트)
+- 모든 대화 내용은 Backend가 저장
 
 </details>
