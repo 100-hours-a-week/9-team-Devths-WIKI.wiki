@@ -129,7 +129,8 @@ deploy | 배포 관련 변경
 
 ### 2단계: API 설계
 > **Why:** 클라이언트와의 명확한 인터페이스 약속이며, 리소스 중심의 설계를 통해 직관적인 사용성을 제공합니다. <br>
-> * [👉 **[상세] API 명세서 보러가기**](#)
+> * [👉 **[상세] API 명세서 보러가기**](https://docs.google.com/spreadsheets/d/1AsVVNAScY2LcECVPUTbqXE58QLbRbzccSAv-vZw9pOA/edit?gid=188156601#gid=188156601)
+> * [👉 **API 설계 과정에서의 고민 정리 문서**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Devths%EC%97%90%EC%84%9C%EC%9D%98-API-%EC%84%A4%EA%B3%84%EB%8A%94-%EC%96%B4%EB%96%A4-%EA%B3%A0%EB%AF%BC%EC%9D%84-%EA%B1%B0%EC%B3%A4%EB%8A%94%EA%B0%80%3F)
 
 * **URI 규칙:** RESTful 원칙 준수 (자원=명사, 행위=메서드)
 * **주요 내용:** 인증 시퀀스, 공통 응답 규격(JSON), 에러 코드
