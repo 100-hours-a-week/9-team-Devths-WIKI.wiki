@@ -95,16 +95,15 @@
 | **보안** | 핵심 기능만 수행하여 노출 최소화 | Daemon 및 Root 권한 의존 | Daemon-less로 공격 표면 최소화 | VM에 준하는 강한 격리 수준 |
 | **잠재적 위험** | - 낮은 사용자 접근성 | - Docker Daemon이 죽으면 해당 노드 전체가 마비<br><br>- Root 계정으로 Daemon이 노출되어 공격당할 위험 존재 | - 컨테이너 빌드시, Buildah는 오픈 소스 도구 의존<br><br>- Root 권한이 없기에 1024번 이하의 **포트/권한/마운트/네트워크 추가 설정 필요** | - Docker/OCI 이미지를 LXD가 직접 실행하는 구조가 아님 |
 | **비용** | 오픈소스 (무료) | Personal 무료 / **Pull 횟수 200회/6시간 제한**<br>- 추가 사용 시, PRO버전 월 **`$7` 비용** | 오픈소스 (무료) | 오픈소스 (무료) |
-
 - LXD는 시스템 컨테이너이기에, 경량화된 컨테이너를 쓰는 의미가 퇴색되어 배제함.
 - 모든 기술이 **OCI 표준**을 준수하므로 향후 쿠버네티스(CRI-O/Containerd) 호환성에 높은 리스크가 없음을 확인함.
 - podman의 경우에, 명령어 치환 (`alias docker=podman`) 하는 것으로 대부분의 작업 수행 가능하는 등 편의성도 높지만, Docker-compose 및 네트워크의 호환성 부족.
-- Docker 생태계에서 발생한 보안 사고들이 Docker 데몬의 루트 권한 실행 방식에 의해서 발생하는 잠재적 위험 존재. [[참고링크(한국정보기술진흥원)](https://kitpa.org/news/323?title=%EB%B3%B4%EC%95%88%20%EC%9A%B0%EB%A0%A4%EC%99%80%20%EB%8D%B0%EB%AA%AC%EB%A6%AC%EC%8A%A4%20%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98%EB%A1%9C%20%EC%A3%BC%EB%AA%A9%EB%B0%9B%EB%8A%94%20%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%20%EA%B8%B0%EC%88%A0%2C%20%EA%B0%9C%EB%B0%9C%EC%9E%90%EA%B0%80%20Docker%EC%97%90%EC%84%9C%20Podman%EC%9C%BC%EB%A1%9C%20%EC%A0%84%ED%99%98%ED%95%98%EB%8A%94%20%EC%9D%B4%EC%9C%A0&tags=%EC%A0%95%EB%B3%B4%EA%B8%B0%EC%88%A0%2C%EC%A0%95%EB%B3%B4%EB%B3%B4%EC%95%88%2C%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C&image=818d9480-7832-4238-b97e-a70904f519f8&createdAt=Mon%20Sep%2008%202025%2001%3A18%3A24%20GMT-0700%20(Pacific%20Daylight%20Time))](https://kitpa.org/news/323?title=%EB%B3%B4%EC%95%88%20%EC%9A%B0%EB%A0%A4%EC%99%80%20%EB%8D%B0%EB%AA%AC%EB%A6%AC%EC%8A%A4%20%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98%EB%A1%9C%20%EC%A3%BC%EB%AA%A9%EB%B0%9B%EB%8A%94%20%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%20%EA%B8%B0%EC%88%A0%2C%20%EA%B0%9C%EB%B0%9C%EC%9E%90%EA%B0%80%20Docker%EC%97%90%EC%84%9C%20Podman%EC%9C%BC%EB%A1%9C%20%EC%A0%84%ED%99%98%ED%95%98%EB%8A%94%20%EC%9D%B4%EC%9C%A0&tags=%EC%A0%95%EB%B3%B4%EA%B8%B0%EC%88%A0%2C%EC%A0%95%EB%B3%B4%EB%B3%B4%EC%95%88%2C%ED%81%B4%EB%9D%BC%EC%9A%B0%EB%93%9C&image=818d9480-7832-4238-b97e-a70904f519f8&createdAt=Mon%20Sep%2008%202025%2001%3A18%3A24%20GMT-0700%20(Pacific%20Daylight%20Time))
+- Docker 생태계에서 발생한 보안 사고들이 Docker 데몬의 루트 권한 실행 방식에 의해서 발생하는 잠재적 위험 존재. [참고링크(한국정보기술진흥원)](https://kitpa.org/news/323?title=%EB%B3%B4%EC%95%88%20%EC%9A%B0%EB%A0%A4%EC%99%80%20%EB%8D%B0%EB%AA%AC%EB%A6%AC%EC%8A%A4%20%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98%EB%A1%9C%20%EC%A3%BC%EB%AA%A9%EB%B0%9B%EB%8A%94%20%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88%20%EA%B8%B0%EC%88%A0%2C%20%EA%B0%9C%EB%B0%9C%EC%9E%90%EA%B0%80%20Docker%EC%97%90%EC%84%9C%20Podman%EC%9C%BC%EB%A1%9C%20%EC%A0%84%ED%99%98%ED%95%98%EB%8A%94%20%EC%9D%B4%EC%9C%A0)
     - 하지만, 외부에서 노출 자체가 되지않는 프라이빗 서브넷으로 이전한다면, 포트가 열리지않는 보안 문제 극복 가능
 
-⇒ 인원이 적은 소규모 팀"이라는 상황과 "프라이빗 서브넷 도입을 통한 보안 보완”, 호환성을 고려하여 도커로 최종 선택함
+   ⇒ "인원이 적은 소규모 팀"이라는 상황과 "프라이빗 서브넷 도입을 통한 보안 보완”, 호환성을 고려하여 도커로 최종 선택함
 
-- 다만, Podman은 “향후 인원이 많아져 비용이 들기 시작하고, 보안 요구가 강화되거나, rootless 운영을 표준화할 필요가 생길 때” 재검토한다. [[참고링크(도커_환경_가격)](https://docs.docker.com/docker-hub/usage/)](https://docs.docker.com/docker-hub/usage/)
+- 다만, Podman은 “향후 인원이 많아져 비용이 들기 시작하고, 보안 요구가 강화되거나, rootless 운영을 표준화할 필요가 생길 때” 재검토한다. [참고링크(도커_환경_가격)](https://docs.docker.com/docker-hub/usage/)
 
 <br>
 
