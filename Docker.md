@@ -87,7 +87,7 @@
 
 [2025년 스택오버플로우 설문조사 - Cloud 관련 인기 있는 도구](https://survey.stackoverflow.co/2025/technology#most-popular-technologies-platform)
 
-| **항목** | **Containerd** | **Docker (선택)** | **Podman ** | **LXD** |
+| **항목** | **Containerd** | **Docker (선택)** | **Podman** | **LXD** |
 | --- | --- | --- | --- | --- |
 | **종류** | 애플리케이션 컨테이너 | 애플리케이션 컨테이너 | 애플리케이션 컨테이너 | 시스템 컨테이너 |
 | **핵심 성격** | 로우레벨 표준 런타임 | **가장 대중적인 플랫폼 (Daemon 기반)** | 데몬리스(**Daemonless**) 기반 | 가상화 시스템 컨테이너 |
