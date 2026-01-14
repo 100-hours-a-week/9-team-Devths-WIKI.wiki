@@ -358,11 +358,11 @@ CMD ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "app.
 ### 5.1. 환경별 **컨테이너 활용**
 컨테이너화 범위 및 서비스 사용 범위
 
-##### 전제
+##### 5.1.0. 전제
 * 서비스 구성 요소(FE, BE, AI, DB, Redis, Message Queue 등) 전체를 대상으로 컨테이너화 여부를 검토한다.
 * 인프라 구조, 네트워크 설계, 성능, 배포 방식, 확장성 등을 종합적으로 고려하여 결정한다.
 
-##### BE 서비스 (컨테이너화)
+##### 5.1.1. BE 서비스 (컨테이너화)
 * **요구사항**
     * 운영 시 빈번한 배포와 확장이 발생하므로 유연한 배포 환경 필요
     * 개발 환경과 운영 서버 간 환경 일관성을 확보하여 "내 로컬에선 되는데" 문제 방지
@@ -370,7 +370,7 @@ CMD ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "app.
     * 다른 프로세스(AI 등)와 자원 경합 시 제어가 어렵고 설정이 복잡한 문제 해결 필요
 * **결정: 컨테이너 채택 (Docker)**
 
-##### FE 서비스 (정적 배포, 컨테이너화 미적용)
+##### 5.1.2. FE 서비스 (정적 배포, 컨테이너화 미적용)
 * **요구사항**
     * CSR(Client Side Rendering) 기반이며, 랜딩 페이지는 SSG(Static Site Generation) 사용
     * 정적 빌드 결과물 배포이므로 별도의 서버 실행 환경 불필요
@@ -391,14 +391,14 @@ CMD ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "app.
         * 제한적인 배포 방식 및 유료 서비스
 * **결정: S3 + CloudFront 채택**
 
-##### AI 서비스 (컨테이너화)
+##### 5.1.3. AI 서비스 (컨테이너화)
 * **요구사항**
     * Python 기반 라이브러리 및 의존성 관리의 까다로움 해결 필요
     * 서비스 확장 및 기능 추가 시 운영 환경 변화 가능성에 유연하게 대응
     * 모델 로딩 등 무거운 애플리케이션 환경 설정을 이미지로 표준화
 * **결정: 컨테이너 채택 (Docker)**
 
-##### DB (컨테이너 미적용)
+##### 5.1.4. DB (컨테이너 미적용)
 * **요구사항**
     * 데이터의 영속성과 안정성 최우선 보장 (Failover 대비 필수)
     * 다중 인스턴스 환경에서 공통 저장소 역할 수행
@@ -421,10 +421,10 @@ CMD ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "app.
 * **Vector DB**
     * **ChromaDB**: AI 검색용. **Docker 컨테이너**로 실행 (핵심 트랜잭션 데이터가 아니므로 Docker 운영 용이)
 
-##### 메시지 큐 (검토 중)
+##### 5.1.5. 메시지 큐 (검토 중)
 * BE 아키텍처 결정에 따라 SQS, Kafka, RabbitMQ 중 선택
 
-##### 로드밸런서
+##### 5.1.6. 로드밸런서
 * **역할**: 멀티 인스턴스 환경에서 트래픽 분산 및 진입점 역할
 * **결정: AWS ALB (Application Load Balancer)**
     * AWS 관리형 서비스로 안정적이고 Auto Scaling Group과 연동 용이
