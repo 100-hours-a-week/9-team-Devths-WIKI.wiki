@@ -75,7 +75,7 @@ sequenceDiagram
     participant AI as AI Server
     participant VDB as VectorDB
 
-    BE->>AI: POST /ai/text/extract
+    BE->>AI: POST /ai/text/extract (+ callback_url)
     AI-->>BE: { task_id, status: "processing" }
     
     alt 파일 입력
@@ -89,10 +89,9 @@ sequenceDiagram
     AI->>AI: Gemini Embedding 생성
     AI->>VDB: 벡터 저장 (내부 처리)
     
-    loop Polling
-        BE->>AI: GET /ai/task/{task_id}
-        AI-->>BE: { status, extracted_text }
-    end
+    Note over AI: 처리 완료!
+    AI->>BE: POST {callback_url} (완료 알림)
+    BE-->>AI: 200 OK
 ```
 
 </details>
@@ -107,7 +106,8 @@ sequenceDiagram
   "user_id": "user_456",
   "document_id": "resume_123",
   "file_url": "https://s3.../resume.pdf",
-  "file_type": "pdf"
+  "file_type": "pdf",
+  "callback_url": "https://backend.example.com/api/ai/callback/text-extract"
 }
 ```
 
@@ -117,7 +117,8 @@ sequenceDiagram
   "type": "resume",
   "user_id": "user_456",
   "document_id": "resume_123",
-  "text": "이름: 홍길동\n경력: 3년\n기술스택: React, TypeScript..."
+  "text": "이름: 홍길동\n경력: 3년\n기술스택: React, TypeScript...",
+  "callback_url": "https://backend.example.com/api/ai/callback/text-extract"
 }
 ```
 
@@ -129,6 +130,7 @@ sequenceDiagram
 | `file_url` | string | ⚠️ | S3 파일 URL (file_url 또는 text 중 하나 필수) |
 | `file_type` | string | ⚠️ | `pdf`, `image` (file_url 사용 시 필수) |
 | `text` | string | ⚠️ | 직접 입력한 텍스트 (text 또는 file_url 중 하나 필수) |
+| `callback_url` | string | ✅ | 처리 완료 시 결과를 전송할 Backend URL |
 
 </details>
 
@@ -474,17 +476,16 @@ sequenceDiagram
     participant S3 as S3
 
     FE->>BE: 첨부파일 업로드
-    BE->>AI: POST /ai/masking/draft
+    BE->>AI: POST /ai/masking/draft (+ callback_url)
     AI-->>BE: { task_id, status: "processing" }
     
     Note over AI: VLM으로 개인정보 감지
     AI->>AI: 마스킹 처리
     AI->>S3: 마스킹된 이미지 저장
     
-    loop Polling
-        BE->>AI: GET /ai/task/{task_id}
-        AI-->>BE: { status, result }
-    end
+    Note over AI: 처리 완료!
+    AI->>BE: POST {callback_url} (완료 알림)
+    BE-->>AI: 200 OK
     
     BE-->>FE: 마스킹된 썸네일 표시
 ```
@@ -497,7 +498,8 @@ sequenceDiagram
 ```json
 {
   "file_url": "https://s3.../document.png",
-  "file_type": "image"
+  "file_type": "image",
+  "callback_url": "https://backend.example.com/api/ai/callback/masking"
 }
 ```
 
@@ -505,6 +507,7 @@ sequenceDiagram
 |------|------|------|------|
 | `file_url` | string | ✅ | S3 파일 URL |
 | `file_type` | string | ✅ | `image`, `pdf` |
+| `callback_url` | string | ✅ | 처리 완료 시 결과를 전송할 Backend URL |
 
 </details>
 
@@ -519,7 +522,10 @@ sequenceDiagram
 }
 ```
 
-**Polling 완료 시:**
+**Callback 요청 (AI → Backend):**
+
+AI 서버가 처리 완료 시 `callback_url`로 POST 요청:
+
 ```json
 {
   "task_id": "task_masking_001",
@@ -599,31 +605,45 @@ sequenceDiagram
 
 ---
 
+## 비동기 처리 Callback 방식
 
+<details>
+<summary><b>Callback 처리 방식</b></summary>
 
-**Path Parameters:**
-- `task_id` (string, required): 작업 ID
+### 개요
 
-**Response (처리 중):**
-```json
-{
-  "task_id": "task_abc123",
-  "status": "processing",
-  "progress": 65,
-  "message": "OCR 처리 중..."
-}
+비동기 API (`/ai/text/extract`, `/ai/masking/draft`)는 **Callback 방식**으로 처리됩니다.
+
+### 처리 흐름
+
+```
+1. Backend → AI: POST /ai/text/extract (+ callback_url)
+2. AI → Backend: { task_id, status: "processing" } (즉시 응답)
+3. AI 서버: 백그라운드에서 비동기 처리
+4. AI → Backend: POST {callback_url} (처리 완료 시)
+5. Backend: 결과 수신 및 DB 저장
 ```
 
-**Response (완료):**
+### Callback Request (AI → Backend)
+
+AI 서버가 처리 완료 시 `callback_url`로 POST 요청:
+
+**성공 시:**
 ```json
 {
   "task_id": "task_abc123",
   "status": "completed",
-  "result": { ... }
+  "result": {
+    "success": true,
+    "extracted_text": "추출된 텍스트...",
+    "pages": [
+      { "page": 1, "text": "1페이지 텍스트..." }
+    ]
+  }
 }
 ```
 
-**Response (실패):**
+**실패 시:**
 ```json
 {
   "task_id": "task_abc123",
@@ -635,15 +655,39 @@ sequenceDiagram
 }
 ```
 
-**Status 값:**
-- `processing`: 처리 중
-- `completed`: 완료
-- `failed`: 실패
+### Backend Callback Endpoint 구현 예시
 
-**폴링 권장 사항:**
-- 초기 폴링 간격: 1초
-- 최대 대기 시간: 300초 (5분)
-- 지수 백오프: 실패 시 간격을 점진적으로 증가 (1초 → 2초 → 4초 → 8초)
+```python
+# Backend (Spring Boot)
+@PostMapping("/api/ai/callback/text-extract")
+public ResponseEntity<Void> handleTextExtractCallback(@RequestBody CallbackRequest request) {
+    // 1. task_id로 작업 조회
+    Task task = taskRepository.findByTaskId(request.getTaskId());
+    
+    // 2. 결과 저장
+    if ("completed".equals(request.getStatus())) {
+        task.setStatus(TaskStatus.COMPLETED);
+        task.setResult(request.getResult());
+    } else {
+        task.setStatus(TaskStatus.FAILED);
+        task.setError(request.getError());
+    }
+    
+    taskRepository.save(task);
+    
+    // 3. 200 OK 응답
+    return ResponseEntity.ok().build();
+}
+```
+
+### 장점
+
+| 항목 | Polling | Callback |
+|------|---------|----------|
+| **리소스 효율** | ❌ 낭비 (반복 요청) | ✅ 효율적 (1회 요청) |
+| **실시간성** | 🟡 폴링 간격만큼 지연 | ✅ 즉시 알림 |
+| **구현 복잡도** | ✅ 간단 | 🟡 중간 (Callback 엔드포인트 필요) |
+| **네트워크 비용** | ❌ 높음 | ✅ 낮음 |
 
 </details>
 
