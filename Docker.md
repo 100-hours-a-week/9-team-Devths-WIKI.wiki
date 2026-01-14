@@ -268,8 +268,8 @@ CMD ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "app.
 **3-6-2. 버저닝**
 
 - `latest` 태그는 가독성을 위해 병행 사용하되, 운영 환경 배포 시에는 반드시 불변성을 보장하는 태그를 사용합니다.
-
 <br>
+
 ## 4. 네트워크 설계
 
 ### 4-1. VPC 설계 및 3-tier 아키텍처 구성
