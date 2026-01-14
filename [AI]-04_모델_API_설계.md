@@ -40,7 +40,6 @@
 | 2 | `/ai/chat` | POST | 모든 LLM 응답 (대화/분석/면접 질문/리포트) | 📡 스트리밍 |
 | 3 | `/ai/calendar/parse` | POST | 일정 정보 파싱 | ⚡ 동기 |
 | 4 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
-| - | `/ai/task/{task_id}` | GET | 비동기 작업 상태 조회 | ⚡ 동기 |
 
 ---
 
@@ -600,16 +599,7 @@ sequenceDiagram
 
 ---
 
-## 비동기 처리 폴링 엔드포인트
 
-<details>
-<summary><b>GET /ai/task/{task_id}</b></summary>
-
-| 항목 | 내용 |
-|------|------|
-| **Endpoint** | `GET /ai/task/{task_id}` |
-| **용도** | 비동기 처리 작업의 상태 조회 및 결과 확인 |
-| **처리방식** | **동기** - 즉시 응답 |
 
 **Path Parameters:**
 - `task_id` (string, required): 작업 ID
