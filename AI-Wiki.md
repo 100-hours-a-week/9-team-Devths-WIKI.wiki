@@ -34,7 +34,7 @@
 ### 기술 의사결정 (ADR)
 
 <details>
-<summary><b>[AI] 00. ADR 001-005</b> - 기본 아키텍처</summary>
+<summary><b>[[AI] 00. ADR 001-005]([AI]-00_ADR_-001‐005)</b> - 기본 아키텍처</summary>
 
 - **ADR-001**: LLM 스트리밍 통신 방식 (SSE vs WebSocket)
 - **ADR-002**: 분석 결과 저장 형식 (JSON vs Text)
@@ -45,7 +45,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 01. ADR 006-010</b> - 인프라 및 통합</summary>
+<summary><b>[[AI] 01. ADR 006-010]([AI]-01_ADR_-006‐010)</b> - 인프라 및 통합</summary>
 
 - **ADR-006**: 인프라 진화 전략 (EC2 → Docker → K8s)
 - **ADR-007**: Kubernetes vs Kubeflow 도입 시기
@@ -56,7 +56,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 02. ADR 011-015</b> - 고급 기능</summary>
+<summary><b>[[AI] 02. ADR 011-015]([AI]-02_ADR_-011‐015)</b> - 고급 기능</summary>
 
 - **ADR-011**: 서버리스 API 전략 (Lambda 검토)
 - **ADR-012**: 캘린더 서비스 차별화 전략
@@ -67,7 +67,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 03. ADR 016-020</b> - 모니터링 및 최적화</summary>
+<summary><b>[[AI] 03. ADR 016-020]([AI]-03_ADR_-016‐020)</b> - 모니터링 및 최적화</summary>
 
 - **ADR-016**: LLM 모니터링 도구 (LangSmith vs LangFuse)
 - **ADR-017**: FastAPI 서버 분리 전략 (모델 서버 vs 서비스 서버)
@@ -78,7 +78,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 04. ADR 021-025</b> - 최적화 ⭐ NEW</summary>
+<summary><b>[[AI] 04. ADR 021-025]([AI]-04_ADR_-021‐025)</b> - 최적화 ⭐ NEW</summary>
 
 - **ADR-021**: Embedding 모델 통일 (Gemini 단일 모델 + BM25 Hybrid)
 - **ADR-022**: AI 파이프라인 테스트 (n8n 도입)
@@ -89,7 +89,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 05. ADR 026-030</b> - 서버 구조 및 모델 전략</summary>
+<summary><b>[[AI] 05. ADR 026-030]([AI]-05_ADR_-026‐030)</b> - 서버 구조 및 모델 전략</summary>
 
 - **ADR-026**: Gunicorn + Uvicorn 서버 구조
 - **ADR-027**: AI 페르소나 도입
@@ -100,7 +100,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 06. ADR 031-035</b> - 모델 학습/최적화 및 서빙</summary>
+<summary><b>[[AI] 06. ADR 031-035]([AI]-06_ADR_-031‐035)</b> - 모델 학습/최적화 및 서빙</summary>
 
 - **ADR-031**: 파인튜닝/강화학습 미적용 결정
 - **ADR-032**: Gemini API 선택 (LLM + VLM 통합)
@@ -111,7 +111,7 @@
 </details>
 
 <details>
-<summary><b>[AI] 07. ADR 036-040</b> - PoC/Pilot 기술 선정</summary>
+<summary><b>[[AI] 07. ADR 036-040]([AI]-07_ADR_-036‐040)</b> - PoC/Pilot 기술 선정</summary>
 
 - **ADR-036**: OCR vs VLM 선택 전략 (CLOVA + Gemini Vision)
 - **ADR-037**: vLLM 로컬 서빙 모델 선정 (EXAONE vs Qwen)
