@@ -1,6 +1,34 @@
 # AI Server API 명세서
 
-> 각 항목을 클릭하면 상세 내용을 확인할 수 있습니다.
+> **프로젝트:** Devths AI 취업 도우미  
+> **작성일:** 2026-01-13  
+> **API 버전:** v1.0
+
+---
+
+## 📋 업데이트 기록
+
+| 날짜 | 버전 | 변경 내용 | 작성자 |
+|------|------|----------|--------|
+| 2026-01-13 | v1.0 | 초기 API 설계 완료 | AI 팀 |
+| 2026-01-10 | v0.9 | 5개 API로 통합 (9개 → 5개) | AI 팀 |
+| 2026-01-08 | v0.8 | 스트리밍 API 추가 | AI 팀 |
+
+---
+
+## 📚 Table of Contents
+
+### API 엔드포인트 목록
+- [1. 텍스트 추출 + 임베딩 저장](#1-텍스트-추출--임베딩-저장) - `POST /ai/text/extract`
+- [2. 모든 LLM 응답 (대화/분석/면접)](#2-모든-llm-응답-대화분석면접) - `POST /ai/chat`
+- [3. 캘린더 일정 파싱](#3-캘린더-일정-파싱) - `POST /ai/calendar/parse`
+- [4. 게시판 첨부파일 마스킹](#4-게시판-첨부파일-마스킹) - `POST /ai/masking/draft`
+
+### 공통 사항
+- [공통 에러 응답 형식](#공통-에러-응답-형식)
+- [비동기 처리 폴링 엔드포인트](#비동기-처리-폴링-엔드포인트) - `GET /ai/task/{task_id}`
+- [공통 사항](#공통-사항) (인증, 타임아웃, Rate Limiting)
+- [헷갈리기 쉬운 포인트](#헷갈리기-쉬운-포인트)
 
 ---
 
@@ -8,28 +36,34 @@
 
 | # | Endpoint | Method | 설명 | 처리방식 |
 |---|----------|--------|------|----------|
-| 1 | `/ai/ocr/extract` | POST | OCR 텍스트 추출 + 임베딩 저장 |  비동기 |
-| 2 | `/ai/file/embed` | POST | 텍스트 데이터 임베딩 저장 |  동기 |
-| 3 | `/ai/chat` | POST | 모든 LLM 응답 (대화/분석/면접 질문/리포트) |  스트리밍 |
-| 4 | `/ai/calendar/parse` | POST | 일정 정보 파싱 |  동기 |
-| 5 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 |  비동기 |
+| 1 | `/ai/text/extract` | POST | 텍스트 추출 + 임베딩 저장 (파일/텍스트 모두 지원) | 🔄 비동기 |
+| 2 | `/ai/chat` | POST | 모든 LLM 응답 (대화/분석/면접 질문/리포트) | 📡 스트리밍 |
+| 3 | `/ai/calendar/parse` | POST | 일정 정보 파싱 | ⚡ 동기 |
+| 4 | `/ai/masking/draft` | POST | 게시판 첨부파일 1차 마스킹 | 🔄 비동기 |
+| - | `/ai/task/{task_id}` | GET | 비동기 작업 상태 조회 | ⚡ 동기 |
 
 ---
 
-## 1. OCR 텍스트 추출 + 임베딩
+## 1. 텍스트 추출 + 임베딩 저장
 
 > **사용처:**
-> - **채팅방:** 대화 시작 시 이력서/포트폴리오/채용공고 파일(PDF, 이미지) 업로드 → 텍스트 추출 + VectorDB 임베딩 저장
-> - **게시판:** 게시글 작성 시 첨부파일로 이력서/포트폴리오 업로드 → 텍스트 추출 + VectorDB 임베딩 저장
+> - **채팅방:** 대화 시작 시 이력서/포트폴리오/채용공고 업로드 (파일 또는 텍스트)
+> - **게시판:** 게시글 작성 시 첨부파일 또는 텍스트로 이력서/포트폴리오 업로드
+> 
+> **처리 내용:**
+> - 파일(PDF/이미지) → OCR/VLM으로 텍스트 추출
+> - 텍스트 직접 입력 → 그대로 사용
+> - **VectorDB 임베딩 저장 (AI 서버 내부 처리)**
+> - **백엔드에는 추출된 텍스트만 반환**
 
 <details>
 <summary><b>1.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
-| **Endpoint** | `POST /ai/ocr/extract` |
-| **용도** | 이미지나 PDF에서 텍스트를 추출하고 내부에서 임베딩까지 처리 |
-| **처리방식** | **비동기** (파일 크기에 따라 시간 소요) |
+| **Endpoint** | `POST /ai/text/extract` |
+| **용도** | 파일 또는 텍스트에서 내용을 추출하고 VectorDB에 임베딩 저장 |
+| **처리방식** | **비동기** (파일 처리 시간 소요 가능) |
 
 </details>
 
@@ -42,17 +76,23 @@ sequenceDiagram
     participant AI as AI Server
     participant VDB as VectorDB
 
-    BE->>AI: POST /ai/ocr/extract
+    BE->>AI: POST /ai/text/extract
     AI-->>BE: { task_id, status: "processing" }
     
-    Note over AI: OCR/VLM 처리
+    alt 파일 입력
+        Note over AI: OCR/VLM 처리
+        AI->>AI: 텍스트 추출
+    else 텍스트 입력
+        Note over AI: 텍스트 그대로 사용
+    end
+    
     AI->>AI: 텍스트 청킹
     AI->>AI: Gemini Embedding 생성
-    AI->>VDB: 벡터 저장
+    AI->>VDB: 벡터 저장 (내부 처리)
     
     loop Polling
         BE->>AI: GET /ai/task/{task_id}
-        AI-->>BE: { status, result }
+        AI-->>BE: { status, extracted_text }
     end
 ```
 
@@ -61,23 +101,35 @@ sequenceDiagram
 <details>
 <summary><b>1.3 Request</b></summary>
 
+**파일 입력:**
 ```json
 {
-  "file_url": "https://s3.../resume.pdf",
-  "file_type": "pdf",
   "type": "resume",
   "user_id": "user_456",
-  "document_id": "resume_123"
+  "document_id": "resume_123",
+  "file_url": "https://s3.../resume.pdf",
+  "file_type": "pdf"
+}
+```
+
+**텍스트 입력:**
+```json
+{
+  "type": "resume",
+  "user_id": "user_456",
+  "document_id": "resume_123",
+  "text": "이름: 홍길동\n경력: 3년\n기술스택: React, TypeScript..."
 }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
-| `file_url` | string | ✅ | S3 파일 URL |
-| `file_type` | string | ✅ | `pdf`, `image` |
 | `type` | string | ✅ | `resume`, `portfolio`, `job_posting` |
 | `user_id` | string | ✅ | 사용자 ID |
 | `document_id` | string | ✅ | 문서 ID |
+| `file_url` | string | ⚠️ | S3 파일 URL (file_url 또는 text 중 하나 필수) |
+| `file_type` | string | ⚠️ | `pdf`, `image` (file_url 사용 시 필수) |
+| `text` | string | ⚠️ | 직접 입력한 텍스트 (text 또는 file_url 중 하나 필수) |
 
 </details>
 
@@ -102,9 +154,20 @@ sequenceDiagram
     "extracted_text": "추출된 텍스트 전체...",
     "pages": [
       { "page": 1, "text": "1페이지 텍스트..." }
-    ],
-    "vector_id": "vec_abc123",
-    "collection": "resumes"
+    ]
+  }
+}
+```
+
+**텍스트 입력 시:**
+```json
+{
+  "task_id": "task_abc123",
+  "status": "completed",
+  "result": {
+    "success": true,
+    "extracted_text": "이름: 홍길동\n경력: 3년...",
+    "pages": null
   }
 }
 ```
@@ -120,9 +183,12 @@ sequenceDiagram
 | `status` | string | `processing`, `completed`, `failed` |
 | `result.success` | boolean | 처리 성공 여부 |
 | `result.extracted_text` | string | 추출된 전체 텍스트 |
-| `result.pages` | array | 페이지별 텍스트 |
-| `result.vector_id` | string | VectorDB 저장 ID |
-| `result.collection` | string | VectorDB 컬렉션명 |
+| `result.pages` | array | 페이지별 텍스트 (파일 입력 시만 제공) |
+
+**💡 VectorDB 관련 정보는 반환하지 않음:**
+- VectorDB 저장은 AI 서버 내부에서 자동 처리
+- 백엔드는 VectorDB를 직접 접근하지 않음
+- 백엔드는 추출된 텍스트만 받아서 MongoDB에 저장
 
 </details>
 
@@ -131,121 +197,17 @@ sequenceDiagram
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
-| `INVALID_REQUEST` | 400 | 잘못된 요청 파라미터 |
+| `INVALID_REQUEST` | 400 | file_url과 text 모두 없음 |
 | `FILE_NOT_FOUND` | 404 | 파일을 찾을 수 없음 |
 | `OCR_ERROR` | 500 | OCR 처리 실패 |
-| `VECTORDB_ERROR` | 500 | VectorDB 저장 실패 |
-
-</details>
-
----
-
-## 2. 텍스트 데이터 임베딩 저장
-
-> **사용처:** 이력서/포트폴리오/채용공고를 **텍스트로 입력받았을 때** VectorDB에 저장
-> 
-> **입력 형태**:
-> - 사용자가 직접 타이핑한 텍스트
-> - 복사-붙여넣기한 텍스트  
-> - 웹 에디터로 작성한 내용
-> 
-> 💡 **언제 사용하나요?**
-> - ✅ 채팅방에서 "이력서 내용을 직접 입력"할 때
-> - ✅ 게시판에서 "텍스트로 이력서 작성"할 때
-> - ❌ PDF/이미지 파일 업로드 시 (→ API 1번 `/ai/ocr/extract` 사용) 
-
-<details>
-<summary><b>2.1 API | Endpoint</b></summary>
-
-| 항목 | 내용 |
-|------|------|
-| **Endpoint** | `POST /ai/file/embed` |
-| **용도** | 텍스트 데이터를 VectorDB에 임베딩하여 저장 (OCR 불필요) |
-| **처리방식** | **동기** (텍스트만 처리하므로 빠름) |
-
-</details>
-
-<details>
-<summary><b>2.2 시퀀스 다이어그램</b></summary>
-
-```mermaid
-sequenceDiagram
-    participant BE as Backend
-    participant AI as AI Server
-    participant VDB as VectorDB
-
-    BE->>AI: POST /ai/file/embed
-    AI->>AI: Gemini Embedding 생성
-    AI->>VDB: 벡터 저장
-    VDB-->>AI: 저장 완료
-    AI-->>BE: { success, vector_id }
-```
-
-</details>
-
-<details>
-<summary><b>2.3 Request</b></summary>
-
-```json
-{
-  "type": "resume",
-  "id": "resume_123",
-  "user_id": "user_456",
-  "text": "이름: 홍길동\n경력: 3년\n기술스택: React, TypeScript..."
-}
-```
-
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|------|------|
-| `type` | string | ✅ | `resume`, `portfolio`, `job_posting` |
-| `id` | string | ✅ | 문서 ID |
-| `user_id` | string | ✅ | 사용자 ID |
-| `text` | string | ✅ | 임베딩할 텍스트 |
-
-</details>
-
-<details>
-<summary><b>2.4 Response (200)</b></summary>
-
-```json
-{
-  "success": true,
-  "type": "resume",
-  "id": "resume_123",
-  "vector_id": "vec_abc123",
-  "collection": "resumes"
-}
-```
-
-</details>
-
-<details>
-<summary><b>2.5 필드 설명</b></summary>
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `success` | boolean | 처리 성공 여부 |
-| `type` | string | 문서 타입 |
-| `id` | string | 문서 ID |
-| `vector_id` | string | VectorDB 저장 ID |
-| `collection` | string | VectorDB 컬렉션명 |
-
-</details>
-
-<details>
-<summary><b>2.6 에러 코드 (예외처리)</b></summary>
-
-| 에러 코드 | HTTP | 설명 |
-|----------|------|------|
-| `INVALID_REQUEST` | 400 | 잘못된 요청 파라미터 |
 | `EMBEDDING_ERROR` | 500 | 임베딩 생성 실패 |
-| `VECTORDB_ERROR` | 500 | VectorDB 저장 실패 |
+| `VECTORDB_ERROR` | 500 | VectorDB 저장 실패 (내부 처리) |
 
 </details>
 
 ---
 
-## 3. 모든 LLM 응답 (대화/분석/면접)
+## 2. 모든 LLM 응답 (대화/분석/면접)
 
 > **사용처:** 
 > - **일반 대화**: 취업 관련 질문, RAG 기반 문서 검색
@@ -255,7 +217,7 @@ sequenceDiagram
 > - **캘린더 CRUD**: "일정 추가해줘" 등 에이전트 Tool 실행
 
 <details>
-<summary><b>3.1 API | Endpoint</b></summary>
+<summary><b>2.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
@@ -266,7 +228,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>3.2 시퀀스 다이어그램</b></summary>
+<summary><b>2.2 시퀀스 다이어그램</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -295,7 +257,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>3.3 Request</b></summary>
+<summary><b>2.3 Request</b></summary>
 
 **일반 대화:**
 ```json
@@ -326,7 +288,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>3.4 Response (200)</b></summary>
+<summary><b>2.4 Response (200)</b></summary>
 
 **일반 응답:**
 ```json
@@ -355,7 +317,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>3.5 필드 설명</b></summary>
+<summary><b>2.5 필드 설명</b></summary>
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -376,7 +338,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>3.6 에러 코드 (예외처리)</b></summary>
+<summary><b>2.6 에러 코드 (예외처리)</b></summary>
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
@@ -389,12 +351,12 @@ sequenceDiagram
 
 ---
 
-## 4. 캘린더 일정 파싱
+## 3. 캘린더 일정 파싱
 
 > **사용처:** 캘린더 화면에서 **일정 추가 모달**에 채용공고 파일/텍스트 입력 시 회사명, 전형 일정 자동 추출
 
 <details>
-<summary><b>4.1 API | Endpoint</b></summary>
+<summary><b>3.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
@@ -405,7 +367,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>4.2 시퀀스 다이어그램</b></summary>
+<summary><b>3.2 시퀀스 다이어그램</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -424,7 +386,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>4.3 Request</b></summary>
+<summary><b>3.3 Request</b></summary>
 
 ```json
 {
@@ -441,7 +403,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>4.4 Response (200)</b></summary>
+<summary><b>3.4 Response (200)</b></summary>
 
 ```json
 {
@@ -460,7 +422,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>4.5 필드 설명</b></summary>
+<summary><b>3.5 필드 설명</b></summary>
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -475,7 +437,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>4.6 에러 코드 (예외처리)</b></summary>
+<summary><b>3.6 에러 코드 (예외처리)</b></summary>
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
@@ -487,12 +449,12 @@ sequenceDiagram
 
 ---
 
-## 5. 게시판 첨부파일 마스킹
+## 4. 게시판 첨부파일 마스킹
 
 > **사용처:** 게시판에서 **게시글 작성 시 첨부파일 업로드** 시 이름, 전화번호, 이메일 등 개인정보 자동 마스킹
 
 <details>
-<summary><b>5.1 API | Endpoint</b></summary>
+<summary><b>4.1 API | Endpoint</b></summary>
 
 | 항목 | 내용 |
 |------|------|
@@ -503,7 +465,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>5.2 시퀀스 다이어그램</b></summary>
+<summary><b>4.2 시퀀스 다이어그램</b></summary>
 
 ```mermaid
 sequenceDiagram
@@ -531,7 +493,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>5.3 Request</b></summary>
+<summary><b>4.3 Request</b></summary>
 
 ```json
 {
@@ -548,7 +510,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>5.4 Response (200)</b></summary>
+<summary><b>4.4 Response (200)</b></summary>
 
 **즉시 응답:**
 ```json
@@ -580,7 +542,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>5.5 필드 설명</b></summary>
+<summary><b>4.5 필드 설명</b></summary>
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
@@ -597,7 +559,7 @@ sequenceDiagram
 </details>
 
 <details>
-<summary><b>5.6 에러 코드 (예외처리)</b></summary>
+<summary><b>4.6 에러 코드 (예외처리)</b></summary>
 
 | 에러 코드 | HTTP | 설명 |
 |----------|------|------|
@@ -764,14 +726,20 @@ X-RateLimit-Reset: 1640995200
 <details>
 <summary><b>1. AI가 저장하고 Backend가 저장하는 것</b></summary>
 
-| 데이터 | 누가 저장? | 어디에? |
-|--------|----------|---------|
-| 파일 임베딩 | **AI** | VectorDB |
-| 분석 결과 JSON | **Backend** (AI 응답 받아서) | MongoDB |
-| 채팅 메시지 | **Backend** (AI 응답 받아서) | MongoDB |
-| 면접 Q&A | **Backend** (AI 응답 받아서) | MongoDB |
-| 면접 결과 임베딩 | **AI** (리포트 생성 후) | VectorDB |
-| 게시판 마스킹 파일 | **Backend** (AI 응답 받아서) | S3 |
+| 데이터 | 누가 저장? | 어디에? | 비고 |
+|--------|----------|---------|------|
+| 텍스트 임베딩 | **AI** (내부 처리) | VectorDB | 백엔드는 VectorDB 접근 안 함 |
+| 추출된 텍스트 | **Backend** (AI 응답 받아서) | MongoDB | API 1번 응답으로 받음 |
+| 분석 결과 JSON | **Backend** (AI 응답 받아서) | MongoDB | API 2번 응답으로 받음 |
+| 채팅 메시지 | **Backend** (AI 응답 받아서) | MongoDB | API 2번 응답으로 받음 |
+| 면접 Q&A | **Backend** (AI 응답 받아서) | MongoDB | API 2번 응답으로 받음 |
+| 면접 결과 임베딩 | **AI** (내부 처리) | VectorDB | 리포트 생성 후 자동 저장 |
+| 게시판 마스킹 파일 | **Backend** (AI 응답 받아서) | S3 | API 4번 응답으로 받음 |
+
+**💡 핵심:**
+- **VectorDB는 AI 서버만 접근** (백엔드는 접근 불가)
+- **백엔드는 추출된 텍스트만 받아서 MongoDB에 저장**
+- **임베딩 저장은 AI 서버 내부에서 자동 처리**
 
 </details>
 
