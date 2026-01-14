@@ -53,7 +53,7 @@
 
 ## **2. Docker 기반 아키텍처 구성도**
 
-![image.png](attachment:525ef0e9-fc1c-467a-b2be-7f2e2f40c9b4:image.png)
+<img width="928" height="893" alt="image" src="https://github.com/user-attachments/assets/41b01168-3e83-418e-82f1-7423afcbdcb0" />
 
 - 환경별로 서브넷을 분리하여 진행
 
