@@ -323,6 +323,7 @@ CMD ["java", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE}", "-jar", "app.
 → 바스티온 서버/VPN과 달리 외부로 노출되는 인바운드 포트(22번 등)를 완전히 차단할 수 있어 프라이빗 서브넷의 보안성을 극대화합니다.
 
 **최종적으로 SSM을 통한 접근 채택**
+
 <br>
 
 **4-1-3. AWS 금액 표 (한 달 100GB 저장 및 1TB 전송 기준 비용)**
