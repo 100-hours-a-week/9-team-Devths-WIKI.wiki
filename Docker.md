@@ -40,8 +40,7 @@
 > 기술 선택의 기준은 `패키징 및 배포 속도, 리소스의 효율적 분할` 입니다.
 > 
 
-![image.png](attachment:34f941d8-9e1e-4d6a-a359-08d5699df25d:image.png)
-
+<img width="1238" height="662" alt="image" src="https://github.com/user-attachments/assets/afe861ac-a866-4ddc-b093-fe308671bfb6" />
 [이미지 출처](https://www.netapp.com/ko/blog/containers-vs-vms/)
 
 - 가상화는 단일 컴퓨팅의 자원을 논리적으로 분할하여 사용하기 위해서 등장함.
@@ -58,8 +57,7 @@
 기술 선택의 기준은 `호환성, 비용, 보안적 측면, 편의성` 입니다.
 > 
 
-![스크린샷 2026-01-12 14.48.57.png](attachment:43d5c9e4-39fd-407b-9caf-1a15294972ec:스크린샷_2026-01-12_14.48.57.png)
-
+<img width="2048" height="1801" alt="image" src="https://github.com/user-attachments/assets/5308331d-fc83-467e-82cf-ab99afd9d572" />
 [2025년 스택오버플로우 설문조사 - Cloud 관련 인기 있는 도구](https://survey.stackoverflow.co/2025/technology#most-popular-technologies-platform)
 
 | **항목** | **Containerd** | **Docker** | **Podman (선택)** | **LXD** |
