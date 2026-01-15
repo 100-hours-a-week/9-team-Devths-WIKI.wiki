@@ -150,7 +150,7 @@ Docker는 이러한 원칙을 이미지 자체와 실행 설정으로 표준화�
 
 ## **3. Docker 기반 아키텍처 구성도**
 
-<img width="904" height="881" alt="image" src="https://github.com/user-attachments/assets/928cc85b-3ede-45ff-a163-09940344092f" />
+<img width="907" height="881" alt="image" src="https://github.com/user-attachments/assets/ddd192fc-a206-4924-97c6-c1093bacad5f" />
 
 - 운영 접근은 SSM을 기본으로 하여 인바운드 포트 노출을 최소화함.
 - 백엔드 및 데이터 계층은 프라이빗 서브넷에 배치하여 외부 직접 접근을 차단함.
@@ -462,7 +462,7 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 #### 6-1-2. NAT Gateway / NAT Instance의 사용
 
-<img width="1024" height="380" alt="image" src="https://github.com/user-attachments/assets/8a2531dd-751c-4899-9482-6ee29230f92b" />
+<img width="970" height="361" alt="image" src="https://github.com/user-attachments/assets/88504aa9-0dac-4267-b710-0f514e7818e0" />
 
 - PROD환경에서는 외부 API(OAuth, Gemini, OpenAPI, Google Calendar) 호출이 많은 서비스 특성을 고려하여 병목이 발생하지 않도록, 안전하게 NAT Gateway를 Prod VPC에 설정함.
 - 프라이빗 서브넷의 인스턴스가 외부로 나갈 때만 NAT를 통해 통신하도록 구성하여 프라이빗 서브넷의 노출을 차단함.
@@ -616,7 +616,6 @@ SSM은 인바운드 포트 노출 없이 접근할 수 있고 IAM으로 접근 �
     - 이미지 Pull 후 즉시 복구 가능
 
 <br>
-
 ## **8. 운영 및 모니터링 전략**
 
 컨테이너 환경의 동적 특성을 고려하여 리소스 낭비, 장애 감지를 할 수 있는 시스템 구축 필요
@@ -630,6 +629,21 @@ SSM은 인바운드 포트 노출 없이 접근할 수 있고 IAM으로 접근 �
 - AI 서비스(FastAPI)
     - `cpus: "1:0"` : CPU 1코어 이상 점유 금지하여 타 서비스의 리소스 고갈 방지
     - `mem_limit: "2g"` : 메모리 누수시의 OOM 유도하여 전체 시스템 다운 방지
+    - GPU 사용 시 `docker-compose.yml` 파일 내부에 자원을 명시하여 연결
+        
+        ```yaml
+        services:
+          ai-service:
+            image: devths/ai-service:v1
+            deploy:
+              resources:
+                reservations:
+                  devices:
+                    - driver: nvidia
+                      count: 1 
+                      capabilities: [gpu]
+        ```
+        
 - BE 서비스(Spring Boot)
     - `mem_limit: "1g"` : JVM Heap Size 고려하여 설정 필요
     - 
@@ -654,6 +668,17 @@ SSM은 인바운드 포트 노출 없이 접근할 수 있고 IAM으로 접근 �
 
 #### 8-1-4. 헬스체크
 
+- 컨테이너 복구, 배포 후 트래픽 전달을 위해 각각 다른 헬스 체크 방식을 사용
+
+| **구분** | Internal Health Check (Docker) | ALB Health Check (External) |
+| --- | --- | --- |
+| **주체** | Docker Daemon (컨테이너 내부) | AWS ALB (외부 로드밸런서) |
+| **질문** | 개별 컨테이너의 정상 실행 여부 | 트래픽 정상적으로 실행 가능 |
+| **실패 시 행동** | Autoheal이 컨테이너를 재시작함.<br>
+(자체 복구) | 해당 인스턴스로 트래픽 전송 중단.<br>
+(사용자 보호) |
+| **필요성** | 메모리 누수 등으로 프로세스가 "좀비"가 되었을 때, 재부팅 | 서버가 죽었을 때 사용자에게 에러를 노출하지 않고 다른 서버로 트래픽 전환 |
+
 <br>
 
 ### 8-2. 로그 관리
@@ -666,6 +691,7 @@ SSM은 인바운드 포트 노출 없이 접근할 수 있고 IAM으로 접근 �
 
 #### 8-2-1. 저장 방식: Bind Mount 방식 사용
 
+- PLG 스택을 통해 모니터링 하지만, Loki 서버 에러 발생 시 문제 발생 가능성 (로그 전송 대기, 로그 유실)
 - 컨테이너 내부 `/logs` 디렉토리를 호스트 인스턴스의 `/var/log/apps/{BE/AI}` 에 마운트하여 저장
 
 <br>
@@ -673,6 +699,8 @@ SSM은 인바운드 포트 노출 없이 접근할 수 있고 IAM으로 접근 �
 #### 8-2-2. 로그 로테이션
 
 - 호스트 인스턴스 EC2의 `logrotate` 유틸을 사용하여 일별 압축 및 14일 경과 시 삭제.
+
+<br>
 
 ### 8-3. 모니터링 및 가시성
 
@@ -709,9 +737,23 @@ SSM은 인바운드 포트 노출 없이 접근할 수 있고 IAM으로 접근 �
 
 ### 8-4. 보안 및 백업
 
+#### 8-4-1. 보안
+
+컨테이너화 계층이 추가된 만큼, 추가적인 보안 사고 방지를 위한 방안 필요
+
+- Non-root User로 실행: 잘못된 보안 설정으로 컨테이너 탈출을 통해 호스트 인스턴스의 루트 권한 획득을 방지해야 함
+- 이미지 스캔: ECR의 Basic Scanning 기능을 활성화 하여 이미지 Push 시점에 OS 패키지 취약점 점검
+
+<br>
+
+#### 8-4-2. 백업
+
+각종 컨테이너, 서비스, DB의 데이터를 백업하여 안정성 확보
+
 <br>
 
 ## **9. 결론**
+
 |  | 프로세스 기반 | Docker 기반 |
 | --- | --- | --- |
 | 안정성 | AI/채팅 부하가 같은 자원을 공유해 **장애 전이** 쉬움. 재기동/복구도 사람 손이 많이 탐 | 컨테이너별 **CPU·메모리 상한으로 전이 차단**, 헬스체크/재시작 자동화로 MTTR↓ |
