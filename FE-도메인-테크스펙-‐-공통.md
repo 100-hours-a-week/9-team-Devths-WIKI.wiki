@@ -84,15 +84,6 @@
 
 ## 주요 페이지 / 컴포넌트 구조
 
-<aside>
-💡
-
-**🤔 이 섹션은 왜 필요한가요?**
-
-- 프론트엔드 구현을 위한 구체적인 기술 계획과 구조를 설명합니다.
-- 주요 페이지/컴포넌트 구조, 상태 관리 전략, 컴포넌트 설계, API 연동 방식, 비동기처리, SSR 적용범위 등을 명시하여 개발의 방향성을 제시하고 코드의 일관성을 유지합니다.
-</aside>
-
 ### **적용 범위**
 
 - 공개 영역(로그인 전): 랜딩 `/`, 로그인 `/login`, 회원가입 `/signup`, OAuth 콜백 `/auth/callback`
@@ -123,7 +114,7 @@
 
 ### **(public) 로그인 페이지 `/login`**
 
-- 주요 기능
+- **주요 기능**
     - 서비스 소개 슬라이드(온보딩)
         - 최대 5개 슬라이드
         - 사용자가 스와이프해서 넘길 수 있음
@@ -135,7 +126,7 @@
     - 로그인 실패 안내
         - OAuth 실패/취소/네트워크 오류 시 전역 `InfoModal`로 안내
         - 로그인 처리 시간이 길어질 경우 전역 `LoadingModal`로 ‘로그인 처리 중’ 표시
-- 사용 컴포넌트
+- **사용 컴포넌트**
     - 페이지 구성 컴포넌트
         - `OnboardingCarousel` (슬라이드 영역)
         - `DotPagination` (도트 네비게이션)
@@ -143,11 +134,11 @@
     - 공통 컴포넌트 (재사용)
         - `InfoModal` (전역)
         - `LoadingModal` (로그인 요청이 길어질 경우 “로그인 처리 중” 표시)
-- 데이터 로딩 시점
+- **데이터 로딩 시점**
     - 최초 진입 시 별도 API 호출 없음
     - 버튼 클릭 시에만 OAuth 시작
         - `/api/auth/google` 호출은 `/auth/callback` 페이지에서 수행(인가 코드가 그때 생김)
-- 라우팅
+- **라우팅**
     - `/login`
         
         → (사용자가 Google 로그인 클릭)
@@ -162,12 +153,12 @@
         
         → (신규) `/signup`
         
-- 내부 상태 & 이벤트
+- **내부 상태 & 이벤트**
     - `currentIndex` (현재 슬라이드 인덱스)
     - 자동 재생 타이머(5초): 페이지 이탈/언마운트 시 clear
     - 스와이프/도트 클릭 시 `currentIndex` 업데이트
     - 로그인 버튼 클릭 시 OAuth 리다이렉트 시작
-- 에러 처리 / 엣지 케이스
+- **에러 처리 / 엣지 케이스**
     - 이미 로그인 상태로 `/login` 접근
         - UX를 위해 `/calendar`로 리다이렉트 처리
     - 네트워크 오류/서버 오류(5xx)
@@ -175,7 +166,7 @@
 
 ### **(app) 보호 페이지 공통**
 
-- 주요 기능
+- **주요 기능**
     - 헤더/하단탭 유지
         - 상단 `Header`(로고 + 알림 아이콘) 고정
         - 하단 `BottomNav`(홈/피드/AI/채팅/프로필) 고정
@@ -185,14 +176,14 @@
             - 긴 작업: `LoadingModal`
             - 결과 안내: `InfoModal`
             - 사용자 선택 필요: `ConfirmModal`
-- 사용 컴포넌트
+- **사용 컴포넌트**
     - 공통 레이아웃 컴포넌트
         - `Header`, `BottomNav`
     - 전역 UI Host (AppShell에서 1회 렌더)
         - `GlobalLoadingHost` → `LoadingModal`
         - `GlobalInfoModalHost` → `InfoModal`
         - `GlobalConfirmModalHost` → `ConfirmModal`
-- 데이터 로딩 시점
+- **데이터 로딩 시점**
     - AppShell 진입 시 `AuthGate`에서 내 정보 조회로 로그인 여부 판단
         - 기준 API: `GET /api/users/me`
     - 성공 시
@@ -200,14 +191,14 @@
     - 실패 시(미로그인/만료)
         - `/login`으로 리다이렉트
         - 이동 전에 `InfoModal`로 ‘로그인이 필요합니다’ 안내 후 이동
-- 라우팅
+- **라우팅**
     - 보호 영역 페이지
         - `/calendar`, `/board`, `/chat`, `/llm`, `/notifications`, `/profile` 등
-- 내부 상태 & 이벤트
+- **내부 상태 & 이벤트**
     - AuthGate 상태
         - `isCheckingAuth` (인증 확인 중)
         - `isAuthed` (로그인 여부)
-- 에러 처리 / 엣지 케이스
+- **에러 처리 / 엣지 케이스**
     - 전역 모달 동시 표시 방지 규칙
         - `LoadingModal` 활성 중에는 `Info/Confirm`을 동시에 띄우지 않고
         - 로딩 종료 후 결과를 `InfoModal`로 안내하는 흐름으로 통일
@@ -216,13 +207,12 @@
 
 ### (app) 에러 페이지
 
-- 공통 정책
+- **공통 정책**
     - Header / BottomNav 유지
     - `main` 영역에만 에러 안내 UI 표시
     - 공통 CTA 버튼 제공: 메인으로 돌아가기
         - 클릭 시 캘린더 페이지(메인) 로 이동: `router.replace("/calendar")`
-
-- 404: `app/(app)/not-found.tsx`
+- **404: `app/(app)/not-found.tsx`**
     - 노출 조건
         - 존재하지 않는 경로로 접근했을 때 자동 렌더
     - 표시 내용
@@ -231,7 +221,7 @@
         - 버튼: `메인으로 돌아가기` → `/calendar`
     - 엣지 케이스
         - 공유 URL/딥링크로 잘못 들어온 경우도 이 화면에서 복구 가능해야 함(버튼으로 메인 복귀)
-- 500: `app/(app)/error.tsx`
+- **500: `app/(app)/error.tsx`**
     - 노출 조건
         - 런타임 에러(렌더링 오류 등) 발생 시 자동 렌더
     - 표시 내용
@@ -243,9 +233,9 @@
 
 ### 주요 컴포넌트
 
-(1) `Header`
+**(1) `Header`**
 
-- **개요 (Overview)**
+- 개요 (Overview)
     - 역할
         - 보호 영역 모든 화면 상단 고정 헤더
         - 로고/알림은 공통
@@ -284,9 +274,9 @@
     - `SearchWithUnread`: 검색 있음, 읽지 않은 알림 뱃지 있음
     - `SearchOnly(Board)`, `SearchOnly(Chat)` : 검색 클릭 동작이 페이지별로 다른 케이스 검증
 
-(2) `BottomNav`
+**(2) `BottomNav`**
 
-- **개요**
+- 개요
     - 역할
         - 보호 영역 모든 화면 하단 고정 탭 네비게이션
         - 주요 도메인(홈/피드/AI/채팅/프로필)으로 빠른 이동 제공
@@ -322,7 +312,7 @@
         - `ChatActive`
         - `ProfileActive`
 
-(3) `ConfirmModal` (전역)
+**(3) `ConfirmModal` (전역)**
 
 - 개요
     - 역할
@@ -429,7 +419,7 @@
         - 페이지: 언제 띄울지 + 어떤 문구/액션인지(payload)만 결정
         - Host: 어떻게 보여줄지(레이아웃/닫힘 규칙/제스처/스크롤 락)를 담당
 
-(4) `LoadingModal` (전역)
+**(4) `LoadingModal` (전역)**
 
 - **개요**
     - 역할
@@ -473,7 +463,7 @@
         - `blockClose=false` + 완료/실패는 `InfoModal` 또는 `/notifications`로 안내
         - 예: OCR/AI 마스킹/분석 task 폴링
 
-(5) `InfoModal` (전역)
+**(5) `InfoModal` (전역)**
 
 - **개요**
     - 역할
@@ -532,7 +522,7 @@
     - `Error`: 오류 안내
     - `LongText`: 긴 설명/줄바꿈 케이스
 
-(6) `NoticeBanner`
+**(6) `NoticeBanner`**
 
 - **개요**
     - **역할**
@@ -563,10 +553,10 @@
     - `Default(Security)`: 기본 보안 안내 배너(항상 노출)
     - `LongText`: 긴 문구 줄바꿈 케이스
 
-(7) `ChipTabs`
+**(7) `ChipTabs`**
 
 - **개요**
-    - **역할**
+    - 역할
         - 카테고리/필터 선택을 위한 칩 형태 탭 UI
         - 도메인별 사용 예
             - 게시글: 이력서/포트폴리오/면접/코딩테스트
@@ -576,14 +566,14 @@
         - pill 버튼 가로 나열
         - 선택된 탭만 검정 배경 + 흰 글자
         - 미선택 탭은 연한 배경/테두리
-- **Props & Interface**
+- Props & Interface
     - `items: { value: string; label: string }[]`
         - 탭 목록(값/표시 라벨)
     - `value: string`
         - 현재 선택된 탭의 value (controlled)
     - `onChange: (nextValue: string) => void`
         - 탭 클릭 시 부모에게 선택값 변경 요청
-- **내부 상태**
+- 내부 상태
     - 내부 상태 없음
         - 선택 상태는 항상 `value`로 판단
     - 이벤트
@@ -593,7 +583,7 @@
     - `items=[{value:"resume",label:"이력서"}, ...]`
     - `value`는 URL 쿼리 또는 로컬 state로 관리
     - 변경 시 목록 쿼리 refetch 또는 필터 적용
-- **엣지 케이스**
+- 엣지 케이스
     - 탭이 많아 한 줄에 다 안들어가면
         - 컨테이너에 `overflow-x-auto` + `whitespace-nowrap`
         - 스크롤 시 레이아웃 깨지지 않게 `gap` 유지
@@ -607,17 +597,17 @@
     - `Overflow`: 탭이 많은 가로 스크롤 케이스
     - `LongLabel`: 라벨이 긴 케이스
 
-(8) `Avatar`
+**(8) `Avatar`**
 
-- **개요**
-    - **역할**
+- 개요
+    - 역할
         - 사용자 프로필을 원형으로 표시
-        - `src`가 있으면 **이미지 표시**
+        - `src`가 있으면 이미지 표시
         - 이미지가 없거나 실패하면 fallback 표시
             - 기본: 닉네임(`name`)의 앞글자 1개
             - `name`도 없으면 기본 원형(placeholder)
         - 프로필 미등록 상태는 특정 기본 색상 배경 + 이니셜로 표시
-- **Props & Interface**
+- Props & Interface
     - `src?: string`
         - 프로필 이미지 URL(또는 미리보기 URL)
     - `name?: string`
@@ -639,7 +629,7 @@
     - 이미지가 깨지거나 404면 `onError`로 fallback 전환
     - 원형 크롭 유지: `object-fit: cover` 적용
 
-(9) `DevthsButton` (Primary Button)
+**(9) `DevthsButton` (Primary Button)**
 
 - 개요
     - 역할
@@ -691,7 +681,7 @@
 
 ### 컴포넌트 간 관계
 
-- `AppShell (app/(app)/layout.tsx)`
+- **`AppShell (app/(app)/layout.tsx)`**
     - 보호 영역 공통 레이아웃을 제공하며, 아래 요소들을 **항상 고정 렌더링**한다.
         - 상단: `Header`
         - 중앙: `main(children)` → 각 페이지 컴포넌트가 이 영역에 렌더링됨
