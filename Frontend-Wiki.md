@@ -6,6 +6,7 @@
 
 ## 2. 유저 플로우 차트
 - [draw.io 바로 가기](https://drive.google.com/file/d/19lkG1TaKE1PmgmwWZ_UKN0B_3_5P-Cel/view?usp=sharing)
+- [Notion으로 보기] (https://www.notion.so/2e10edd3f544806383b3ee2a5efd7e74?source=copy_link)
 
 ## 3. 도메인 테크 스펙
 - [공통 도메인 테크 스펙](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/FE-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC%EC%8A%A4%ED%8E%99-%E2%80%90-%EA%B3%B5%ED%86%B5)
