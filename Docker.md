@@ -426,7 +426,8 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 **2. 채팅 서버 인스턴스 타입 (t3 vs c5)**
 
 - 채팅 서버는 연산 부하보다 대량의 유휴 연결을 유지하는 것이 핵심이므로, 비용 효율적인 **t3.medium**을 우선 채택함. 단, 동시 접속자 수가 급증할 경우 메모리 사양에 따라 t3.large로 스케일 업 검토.
-
+- - 채팅 웹소켓의 부하는 메모리뿐 아니라, 해당 내용을 전체에게 복사하면서 발생하는 CPU도 존재.
+- [[참고 링크]](https://www.recall.ai/blog/how-websockets-cost-us-1m-on-our-aws-bill)
 <br>
 
 **3. AI Inference 노드의 ASG 및 Warm Pool (아직 미정)**
