@@ -1,3 +1,12 @@
+# 기획
+## 1. Figma
+- [팀 Figma 바로 가기](https://www.figma.com/design/eT2BbgAZRp47lP4APUf489/Devths?node-id=2273-540548&p=f&t=HQg3jCuONG96cLDW-0)
+
+## 2. 요구 사항 정의
+- [요구 사항 정의서]()
+
+
+-
 # 설계
 
 ## 1. 기술 스택 선정
