@@ -3,10 +3,10 @@
 - [팀 Figma 바로 가기](https://www.figma.com/design/eT2BbgAZRp47lP4APUf489/Devths?node-id=2273-540548&p=f&t=HQg3jCuONG96cLDW-0)
 
 ## 2. 요구 사항 정의
-- [요구 사항 정의서]()
+- [요구 사항 정의서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Devths-%EC%9A%94%EA%B5%AC%EC%82%AC%ED%95%AD-%EC%A0%95%EC%9D%98)
 
 
--
+---
 # 설계
 
 ## 1. 기술 스택 선정
