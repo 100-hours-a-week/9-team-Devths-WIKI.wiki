@@ -432,7 +432,7 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 <br>
 
-#### **6-1-2. NAT Gateway/NAT Instance의 사용의 사용**
+#### **6-1-2. NAT Gateway/NAT Instance의 사용**
 
 <img width="1024" height="380" alt="image" src="https://github.com/user-attachments/assets/8a2531dd-751c-4899-9482-6ee29230f92b" />
 
