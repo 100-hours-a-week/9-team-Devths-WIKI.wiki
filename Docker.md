@@ -428,11 +428,10 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 - [[참고 링크]](https://www.recall.ai/blog/how-websockets-cost-us-1m-on-our-aws-bill)
 <br>
 
-**3. AI Inference 노드의 ASG 및 Warm Pool (아직 미정)**
+**3. AI 노드의 ASG 및 Warm Pool (아직 미정)**
 
 - LLM 모델은 인스턴스 부팅 후 모델 로딩에만 수 분이 소요
 - 인스턴스를 미리 모델이 로드된 정지 상태(`Stopped`)로 유지했다가, 트래픽 증가 시 즉시 실행 상태(`Running`)로 전환하여 확장 지연 시간(Scale-out Latency)을 80% 이상 단축
-
 <br>
 
 ## **6. 전체 아키텍쳐 설계**
