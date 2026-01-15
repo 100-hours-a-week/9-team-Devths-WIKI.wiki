@@ -192,50 +192,32 @@ Docker는 이러한 원칙을 이미지 자체와 실행 설정으로 표준화�
 
 > 우리 서비스의 컨테이너 저장소 선정 기준은 `보안, 안정성, 비용, 호환성` 입니다.
 > 
-
-|  | AWS ECR (선택) | Docker Hub | 자체 레지스트리 구축 |
+|  | **AWS ECR (선택)** | **Docker Hub** | **자체 레지스트리 구축** |
 | --- | --- | --- | --- |
-| 설명 | AWS 전용 관리형 레지스트리 | 퍼블릭 레지스트리 | 자체 구축 내부 이미지 저장소 |
-| 보안성  | - PrivateLink를 통한 네트워크 격리 | - 인터넷을 통한 접근 리스크 존재 | - 개발자의 관리에 따른 리스크 발생 |
-| 안정성 |  |  |  |
-| AWS 서비스 호환성 | - EKS,ECS 등 AWS와 기본 연동 | - 외부 연동을 위한 별도의 설정 필요 | - 직접 모든 인터페이스 연동 및 관리 필요 |
-| Private 서브넷 호환성 | - **AWS PrivateLink를 통한 연결
+| **설명** | AWS 전용 관리형 레지스트리 | 퍼블릭 레지스트리 | 자체 구축 내부 이미지 저장소 |
+| **보안성 및 편의성** | PrivateLink로 네트워크 격리 가능 | 인터넷 경유 접근 리스크 존재 | 운영/관리 책임이 개발자에게 집중됨 |
+| **안정성** | AWS 관리형이라 가용성이 안정적임 | 외부 장애·정책·Rate limit 영향이 전이됨 | 이중화·백업을 직접 구성해야 함 |
+| **AWS 서비스 호환성** | EKS/ECS 등과 기본 연동됨 | 외부 연동을 위한 추가 설정 필요 | 연동/권한/운영을 직접 구현해야 함 |
+| **Private 서브넷 호환성** | PrivateLink 연결 가능<br>- Interface Endpoint 2개: `$0.013` × 2<br>- S3 Gateway Endpoint 1개 필요(무료) | NAT Gateway 등 인터넷 아웃바운드 경로 필요<br>- NAT: `$0.059`/시간<br>- NAT: `$0.059`/GB(데이터 처리) | 내부 네트워크로 운영 가능 |
 
-- 2개의 Interface Endpoint `$0.013` x2
+<details>
+  <summary>한 달 100GB 저장 및 <b>1TB 전송 기준</b> 비용 계산 (펼치기)</summary>
 
-- 1개의 Gateway Endpoint(S3) 필요
-- 무료** | - NAT Gateway 등 외부와 연결할 수 있는 인스턴스 필요
+<br>
 
-- NAT Gateway 비용 
-  - 월 **`$**0.059` /시간 발생
-  - 월 **`$**0.059` /**데이터 처리** 발생 | - 내부 네트워크 활용 |
-- 한 달 100GB 저장 및 **1TB 전송 기준** `비용 계산` (펼치기)
-    
-    
-    |  | AWS ECR (선택) | Docker Hub | 자체 레지스트리 구축 |
-    | --- | --- | --- | --- |
-    | 비용 | - public은 50GB까지 무료저장.
-    
-    - private는 500MB까지 무료 저장
-    - GB/월당 **`$**0.1` 청구.
-    
-    - **동일한 리전으로 Data Transfer는 무료** | - public은 무제한.
-    - private는 1개만 제공
-    
-    **- Pull 횟수 200회/6시간 제한**
-    - 추가 사용 시, PRO버전 월 **`$7` 비용** | - t3.medium 기준 EC2 서버 `약 $38.69`
-    
-    - EBS 스토리지 `$9.12`
-    
-    - 백업/복구, 모니터링 등에 대해서 직접 구축해야되는 기회비용 발생 |
-    | 고정 비용 | **`$18.72**` 
-    (I**nterface Endpoint** 2개) | `$43.90` (NAT Gateway) | `$0` |
-    | **저장 비용 (100GB)** | **`$10`** ($0.1/GB) | `$0` | `$0` |
-    | **데이터 처리비 (1TB)** | **`$10**` 
-    (PrivateLink $0.01/GB) | **`$59`** 
-    (NAT $0.059/GB) | `$0` |
-    | **합계 (월)** | **$38.72** | **$102.90** | **$47.81** |
-    - [참고링크(VPC_PrivateLink) /](https://aws.amazon.com/ko/privatelink/pricing/) [참고링크(NAT_Gateway)](https://aws.amazon.com/ko/vpc/pricing/) / [참고 링크(AWS_공식문서)](https://docs.aws.amazon.com/ko_kr/AmazonECR/latest/userguide/vpc-endpoints.html)
+|  | **AWS ECR (선택)** | **Docker Hub** | **자체 레지스트리 구축** |
+| --- | --- | --- | --- |
+| **비용** | - Public: 50GB까지 무료 저장<br>- Private: 500MB까지 무료 저장<br>- 저장: `$0.10/GB-월`<br>- 동일 리전 Data Transfer 무료 | - Public: 무제한<br>- Private: 1개 제공<br>- Pull 200회/6시간 제한<br>- 추가 사용 시 PRO `$7/월` | - EC2(t3.medium) 약 `$38.69`<br>- EBS `$9.12`<br>- 백업/복구/모니터링 기회비용 발생 |
+| **고정 비용** | **`$18.72`**<br>(Interface Endpoint 2개) | **`$43.90`**<br>(NAT Gateway) | **`$0`** |
+| **저장 비용 (100GB)** | **`$10`**<br>($0.10/GB) | **`$0`** | **`$0`** |
+| **데이터 처리비 (1TB)** | **`$10`**<br>(PrivateLink `$0.01/GB`) | **`$59`**<br>(NAT `$0.059/GB`) | **`$0`** |
+| **합계 (월)** | **`$38.72`** | **`$102.90`** | **`$47.81`** |
+
+- 참고: [VPC PrivateLink](https://aws.amazon.com/ko/privatelink/pricing/) / [NAT Gateway](https://aws.amazon.com/ko/vpc/pricing/) / [ECR VPC Endpoint 공식문서](https://docs.aws.amazon.com/ko_kr/AmazonECR/latest/userguide/vpc-endpoints.html)
+
+</details>
+
+
 - 고정비($19.34)와 변동비($0.01/GB) 모두 NAT Gateway를 사용하는 Docker Hub 방식보다 **약 3배 저렴**합니다.
 - PrivateLink를 통해 데이터가 퍼블릭 인터넷을 절대 타지 않으므로, 보안성을 높일 수 있음.
 - 보안성(폐쇄망), 비용(NAT 대비 60% 절감), 관리 편의성, AWS호환성을 모두 고려하여 AWS ECR을 선택함.
