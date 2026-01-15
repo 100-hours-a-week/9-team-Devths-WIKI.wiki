@@ -149,7 +149,7 @@ Docker는 이러한 원칙을 이미지 자체와 실행 설정으로 표준화�
 
 ## **3. Docker 기반 아키텍처 구성도**
 
-<img width="1024" height="1000" alt="image" src="https://github.com/user-attachments/assets/8b75a3a3-d9f0-4c84-9765-2101bf5ae406" />
+<img width="904" height="881" alt="image" src="https://github.com/user-attachments/assets/928cc85b-3ede-45ff-a163-09940344092f" />
 
 - 운영 접근은 SSM을 기본으로 하여 인바운드 포트 노출을 최소화함.
 - 백엔드 및 데이터 계층은 프라이빗 서브넷에 배치하여 외부 직접 접근을 차단함.
