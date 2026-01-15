@@ -4,10 +4,10 @@
 * [[Home]]
 
 ## 🛠 Engineering Tracks
-🎨 [[Frontend Wiki]]
-⚙️ [[Backend Wiki]]
-🤖 [[AI Wiki]]
-☁️ [[Cloud & Infra WIKI]]
+* 🎨 [[Frontend Wiki]]
+* ⚙️ [[Backend Wiki]]
+* 🤖 [[AI Wiki]]
+* ☁️ [[Cloud & Infra WIKI]]
 
 ## 📝 Knowledge Base
 * [[✍️Dev log]]
