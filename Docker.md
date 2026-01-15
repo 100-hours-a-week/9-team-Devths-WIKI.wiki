@@ -421,7 +421,8 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 <br>
 
-**#### 6-1-2. NAT Gateway의 사용**
+#### **6-1-2. NAT Gateway의 사용**
+
 <img width="903" height="287" alt="image" src="https://github.com/user-attachments/assets/f5f06094-5b30-4f9c-a595-db96e325103c" />
 
 - 외부 API(OAuth, Gemini, OpenAPI, Google Calendar) 호출이 많은 서비스 특성을 고려하여 안정성을 우선으로 두고 NAT Gateway 채택을 기본안으로 설정함.
@@ -434,21 +435,21 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 <br>
 
-2. 모든 환경 VPC에 PrivateLink를 구성한 이유
+2. **모든 환경 VPC에 PrivateLink를 구성한 이유**
 
 - PrivateLink를 사용하면 트래픽이 VPC 내부에서 AWS 백본 네트워크로 직접 연결되어, 인터넷 노출이 줄어들고 경로가 단순해져 장애 원인과 영향 범위를 통제하기 쉬움
 - 또한, 모든 VPC에 동일하게 적용하면 환경별 보안 수준과 배포 안정성을 일관되게 유지할 수 있음
 
 <br>
 
-**#### 6-1-3. AWS 3-tier 아키텍쳐 구현**
+#### **6-1-3. AWS 3-tier 아키텍쳐 구현**
 
 - 프라이빗 서브넷에는 백엔드 및 데이터 계층을 배치하여 외부 직접 접근을 차단함.
 - 보안 그룹은 컨테이너 및 인스턴스 간 필요한 포트만 최소 범위로 허용하여 네트워크 계층 보안을 강화함.
 
 <br>
 
-**#### 6-1-4. 프라이빗 서브넷 인바운드 접근 방식**
+#### **6-1-4. 프라이빗 서브넷 인바운드 접근 방식**
 
 > 선택 기준은 `보안, 비용, 개발의 편의`을 바탕으로 비교함.
 > 
