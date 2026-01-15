@@ -124,8 +124,20 @@
 - **ADR-036**: OCR vs VLM 선택 전략 (CLOVA + Gemini Vision)
 - **ADR-037**: vLLM 로컬 서빙 모델 선정 (EXAONE vs Qwen)
 - **ADR-038**: 임베딩 모델 마이그레이션 전략 (Gemini → ko-sroberta)
-- **ADR-039**: VectorDB 확장 전략 (ChromaDB → Milvus)
+- **ADR-039**: VectorDB 전략 (ChromaDB 유지 - V3 최적)
 - **ADR-040**: 부하 테스트 및 배치 처리 전략
+
+</details>
+
+**[[AI] 08. ADR 041-045]([AI]-08_ADR_-041‐045)** - 인프라 확장 및 하이브리드 스케일링 ⭐ NEW
+<details>
+<summary>상세 목차 보기</summary>
+
+- **ADR-041**: 하이브리드 스케일링 전략 (RunPod + Lambda)
+- **ADR-042**: (예정)
+- **ADR-043**: (예정)
+- **ADR-044**: (예정)
+- **ADR-045**: (예정)
 
 </details>
 
@@ -159,6 +171,7 @@
 | **Monitoring** | LangSmith (ADR-016) |
 | **Testing** | n8n (ADR-022) |
 | **Batch** | Celery Beat (ADR-015) |
+| **Infrastructure** | **RunPod (70%) + Lambda (30%)** 하이브리드 (ADR-041) |
 
 ---
 
@@ -200,6 +213,15 @@
 | 023 | 면접 질문 Pool 캐싱 | Question Pool + RAG Fallback (80% 비용 절감) |
 | 024 | VectorDB 필터링 | 메타데이터 필터링 (V3) → RDB Hybrid 검토 (V4) |
 | 025 | (예정) | - |
+
+### ADR 041-045 (인프라 확장) ⭐ NEW
+| # | 제목 | 결정 |
+|---|------|------|
+| 041 | **하이브리드 스케일링** | **RunPod (70%) + Lambda (30%)** - 24% 비용 절감 |
+| 042 | (예정) | - |
+| 043 | (예정) | - |
+| 044 | (예정) | - |
+| 045 | (예정) | - |
 
 ---
 
