@@ -429,18 +429,23 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 <br>
 
-2. 모든 환경 VPC에 PrivateLink를 구성한 이유
-
-- PrivateLink를 사용하면 트래픽이 VPC 내부에서 AWS 백본 네트워크로 직접 연결되어, 인터넷 노출이 줄어들고 경로가 단순해져 장애 원인과 영향 범위를 통제하기 쉬움
-- 또한, 모든 VPC에 동일하게 적용하면 환경별 보안 수준과 배포 안정성을 일관되게 유지할 수 있음
-
-<br>
-
 **#### 6-1-2. NAT Gateway의 사용**
+<img width="903" height="287" alt="image" src="https://github.com/user-attachments/assets/f5f06094-5b30-4f9c-a595-db96e325103c" />
 
 - 외부 API(OAuth, Gemini, OpenAPI, Google Calendar) 호출이 많은 서비스 특성을 고려하여 안정성을 우선으로 두고 NAT Gateway 채택을 기본안으로 설정함.
 - 프라이빗 서브넷의 인스턴스가 외부로 나갈 때만 NAT를 통해 통신하도록 구성하여 인바운드 노출을 차단함.
 - 멀티 AZ 구성에서는 AZ별 NAT Gateway를 적용하여 특정 AZ 장애가 외부 통신 단절로 이어지지 않도록 함.
+
+1.  **PrivateLink와 Nat Gateway를 모두 사용하는 이유**
+
+- Devths의 아웃바운드 트래픽은 크게 **AWS 내부 연동**과 **외부 인터넷 연동**으로 나뉘므로, 경로를 분리해 안정성과 보안을 동시에 확보함.
+
+<br>
+
+2. 모든 환경 VPC에 PrivateLink를 구성한 이유
+
+- PrivateLink를 사용하면 트래픽이 VPC 내부에서 AWS 백본 네트워크로 직접 연결되어, 인터넷 노출이 줄어들고 경로가 단순해져 장애 원인과 영향 범위를 통제하기 쉬움
+- 또한, 모든 VPC에 동일하게 적용하면 환경별 보안 수준과 배포 안정성을 일관되게 유지할 수 있음
 
 <br>
 
