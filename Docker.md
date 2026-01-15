@@ -404,15 +404,43 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 <br>
 
-### **5-2. 인스턴스 내부 구조**
+### **5-3. 인스턴스 내부 구조**
 
-> 인스턴스 수 및 서비스 별 역할, 컨테이너 배치 등
-> 
+#### 5-3-1 인스턴스 스펙
 
-#### 5-2-1. 인스턴스 수 및 서비스 별 역할
+| 구분 | 인스턴스 타입 | vCPU / RAM | 수량 (Prod) | 역할 및 특징 |
+| --- | --- | --- | --- | --- |
+| **API Node** | **c5.large** | 2 vCPU / 4 GB | **2~4대 (ASG)** | - Spring Boot 기반 메인 비즈니스 로직 처리<br>- REST API 서빙 및 데이터 CRUD 전담 |
+| **Chat Node** | **t3.medium** | 2 vCPU / 4 GB | **2대 이상 (ASG)** | WebSocket 기반 실시간 채팅 전용 서버<br>- 다량의 동시 연결 유지 및 메시지 중계 처리 |
+| **AI Inference** | **g4dn.2xlarge** | 8 vCPU / 32 GB (16GB GPU) | **1~2대 (ASG)** | - vLLM 기반 LLM 추론 전용 (FastAPI 워커 포함) <br>- 모델 로딩 대기 시간 최소화를 위한 Warm Pool 적용 |
+| **RDS** | **db.m5.large** | 2 vCPU / 8 GB | **2대 (Multi-AZ)** | -  범용 성능과 메모리 밸런스 확보 |
+| **ElastiCache** | **cache.t3.medium** | 2 vCPU / 3.24 GB | **2대 (P-R)** | - 채팅 서버 간 세션 공유 및 Pub/Sub 채널 역할<br>- 인증/인가 역할 수행 |
 
-- 하나의 EC2 안에 `Nginx(Proxy) + BE + AI`를 한 세트로 구성. (관리 단순화)
+**1. API와 Chat의 분리**
 
+- 채팅 서버를 독립적인 ASG로 분리하여 메인 API의 배포나 부하가 실시간 채팅 연결에 영향을 주지 않도록 격리하였기에 인스턴스의 스펙을 낮춰서 진행.
+- 채팅 서버는 유저가 메시지를 안 보낼 때는 CPU를 거의 쓰지 않고 메모리만 점유하기에, 비싼 CPU 성능 대신 4기가 메모리 확보하는 t3 사용함.
+
+<br>
+
+**2. 채팅 서버 인스턴스 타입 (t3 vs c5)**
+
+- 채팅 서버는 연산 부하보다 대량의 유휴 연결을 유지하는 것이 핵심이므로, 비용 효율적인 **t3.medium**을 우선 채택함. 단, 동시 접속자 수가 급증할 경우 메모리 사양에 따라 t3.large로 스케일 업 검토.
+
+<br>
+
+**3. AI Inference 노드의 ASG 및 Warm Pool (아직 미정)**
+
+- LLM 모델은 인스턴스 부팅 후 모델 로딩에만 수 분이 소요
+- 인스턴스를 미리 모델이 로드된 정지 상태(`Stopped`)로 유지했다가, 트래픽 증가 시 즉시 실행 상태(`Running`)로 전환하여 확장 지연 시간(Scale-out Latency)을 80% 이상 단축
+
+<br>
+
+**4. DB 및 캐시 최적화**
+
+- 30만 유저의 '알림 센터' 조회는 읽기 부하가 높습니다. Redis(cache.t3.medium)를 통해 잦은 알림 조회 쿼리를 캐싱하여 RDS의 I/O 부담을 줄입니다.
+
+<br>
 <br>
 
 ## **6. 전체 아키텍쳐 설계**
@@ -432,7 +460,7 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 
 <br>
 
-#### **6-1-2. NAT Gateway/NAT Instance의 사용**
+#### 6-1-2. NAT Gateway / NAT Instance의 사용
 
 <img width="1024" height="380" alt="image" src="https://github.com/user-attachments/assets/8a2531dd-751c-4899-9482-6ee29230f92b" />
 
