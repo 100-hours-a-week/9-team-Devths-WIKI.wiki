@@ -428,6 +428,7 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 - 외부 API(OAuth, Gemini, OpenAPI, Google Calendar) 호출이 많은 서비스 특성을 고려하여 안정성을 우선으로 두고 NAT Gateway 채택을 기본안으로 설정함.
 - 프라이빗 서브넷의 인스턴스가 외부로 나갈 때만 NAT를 통해 통신하도록 구성하여 인바운드 노출을 차단함.
 - 멀티 AZ 구성에서는 AZ별 NAT Gateway를 적용하여 특정 AZ 장애가 외부 통신 단절로 이어지지 않도록 함.
+<br>
 
 1.  **PrivateLink와 Nat Gateway를 모두 사용하는 이유**
 
