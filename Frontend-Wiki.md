@@ -1,8 +1,8 @@
 # 설계
 
 ## 1. 기술 스택 선정
-- [프론트엔드 기술 스택 설계 (GitHub Wiki)](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%F0%9F%8E%A8-%ED%94%84%EB%A1%A0%ED%8A%B8%EC%97%94%EB%93%9C-%EA%B8%B0%EC%88%A0-%EC%8A%A4%ED%83%9D-%EC%84%A4%EA%B3%84)
-- [기술 스택 선정 (Notion)](https://www.notion.so/2e20edd3f5448073bfaffec4fdcf55a4?source=copy_link)
+- [프론트엔드 기술 스택 설계](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%F0%9F%8E%A8-%ED%94%84%EB%A1%A0%ED%8A%B8%EC%97%94%EB%93%9C-%EA%B8%B0%EC%88%A0-%EC%8A%A4%ED%83%9D-%EC%84%A4%EA%B3%84)
+- [Notion으로 보기](https://www.notion.so/2e20edd3f5448073bfaffec4fdcf55a4?source=copy_link)
 
 ## 2. 유저 플로우 차트
 - [draw.io 파일 열기](https://drive.google.com/file/d/19lkG1TaKE1PmgmwWZ_UKN0B_3_5P-Cel/view?usp=sharing)
