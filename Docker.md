@@ -413,8 +413,6 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 | **API Node** | **c5.large** | 2 vCPU / 4 GB | **2~4대 (ASG)** | - Spring Boot 기반 메인 비즈니스 로직 처리<br>- REST API 서빙 및 데이터 CRUD 전담 |
 | **Chat Node** | **t3.medium** | 2 vCPU / 4 GB | **2대 이상 (ASG)** | WebSocket 기반 실시간 채팅 전용 서버<br>- 다량의 동시 연결 유지 및 메시지 중계 처리 |
 | **AI Inference** | **g4dn.2xlarge** | 8 vCPU / 32 GB (16GB GPU) | **1~2대 (ASG)** | - vLLM 기반 LLM 추론 전용 (FastAPI 워커 포함) <br>- 모델 로딩 대기 시간 최소화를 위한 Warm Pool 적용 |
-| **RDS** | **db.m5.large** | 2 vCPU / 8 GB | **2대 (Multi-AZ)** | -  범용 성능과 메모리 밸런스 확보 |
-| **ElastiCache** | **cache.t3.medium** | 2 vCPU / 3.24 GB | **2대 (P-R)** | - 채팅 서버 간 세션 공유 및 Pub/Sub 채널 역할<br>- 인증/인가 역할 수행 |
 
 **1. API와 Chat의 분리**
 
