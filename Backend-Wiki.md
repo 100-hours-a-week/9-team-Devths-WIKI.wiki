@@ -144,7 +144,7 @@ deploy | 배포 관련 변경
 > * [👉 **[상세] 유저 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EC%9C%A0%EC%A0%80-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 
 ### 5단계: 인증/인가 설계
-> * [👉 **[상세] 인증/인가 설계**](#)
+> * [👉 **[상세] 인증/인가 설계**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EC%9D%B8%EC%A6%9D-%EC%9D%B8%EA%B0%80-%EC%84%A4%EA%B3%84)
 
 <br />
 
