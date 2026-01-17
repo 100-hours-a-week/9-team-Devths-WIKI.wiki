@@ -1,20 +1,3 @@
-<details>
-  <summary><b>포토스팟 콜렉션</b></summary>
-  <div markdown="1">
-    <ul>
-      <li>카카오 맵을 이용해 원하는 좌표 내 포토스팟 저장 기능</li>
-      <li>포토스팟 저장 시 최대 5장의 사진 저장 기능</li>
-      <img src="./docs/주요_기능/포토스팟_콜렉션/1.gif" width=70%>
-      <img src="./docs/주요_기능/포토스팟_콜렉션/2.gif" width=70%>
-      <li>콜렉션에 있는 포토스팟 리스트를 확인하고 해당 포토스팟을 클릭하면 해당 좌표로 이동</li>
-      <img src="./docs/주요_기능/포토스팟_콜렉션/3.gif" width=70%>
-      <li>마음에 드는 콜렉션에 나의 반응을 표현할 수 있는 좋아요 기능</li>
-      <img src="./docs/주요_기능/포토스팟_콜렉션/4.gif" width=70%>
-      <li>포토스팟에 등록된 사진을 모아보고 비슷한 사진을 추천하는 기능</li>
-      <img src="./docs/주요_기능/포토스팟_콜렉션/5.gif" width=70%>
-    </ul>
-  </div>
-</details>
 
 # **1. 배경 (Background)**
 
