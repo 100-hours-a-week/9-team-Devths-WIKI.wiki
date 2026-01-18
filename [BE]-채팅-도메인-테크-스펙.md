@@ -39,7 +39,7 @@
 - `ChatMessageService`
 - `ChatAuthorizationService`
 
-### Repository(JPA)
+### Repository
 
 - `ChatRoomRepository`
 - `ChatMemberRepository`
@@ -79,6 +79,8 @@ https://www.erdcloud.com/d/NyT4nhhqhXwbhRFQP
 - Unique(user_id, keyword)
 
 ## API 명세 (API Specification)
+
+https://docs.google.com/spreadsheets/d/1AsVVNAScY2LcECVPUTbqXE58QLbRbzccSAv-vZw9pOA/edit?gid=34639737#gid=34639737
 
 ## 참여 채팅방 목록 조회
 
