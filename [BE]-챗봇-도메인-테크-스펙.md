@@ -166,7 +166,7 @@ https://docs.google.com/spreadsheets/d/1AsVVNAScY2LcECVPUTbqXE58QLbRbzccSAv-vZw9
 - ASSISTANT 메시지 저장
     - `AiChatMessage aiMsg = AiChatMessage.ofAssistant(roomId, interviewId, aiContent, metadata)`
     - role = ASSISTANT
-    - type = NORMAL (or REPORT/INTERVIEW 등은 AI 서버 응답 라벨에 따라 결정 가능) *(추측입니다.)*
+    - type = NORMAL (or REPORT/INTERVIEW)
     - metadata = json(없으면 null)
     - `aiChatMessageRepository.save(aiMsg)`
 - 채팅방 updatedAt 갱신
