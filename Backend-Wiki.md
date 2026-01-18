@@ -145,6 +145,8 @@ deploy | 배포 관련 변경
 > * [👉 **[상세] 공통 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EA%B3%B5%ED%86%B5-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 > * [👉 **[상세] 유저 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EC%9C%A0%EC%A0%80-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 > * [👉 **[상세] 채팅 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EC%B1%84%ED%8C%85-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+> * [👉 **[상세] AI 챗봇 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EC%B1%97%EB%B4%87-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
+
 
 
 ### 5단계: 인증/인가 설계
