@@ -142,6 +142,7 @@ deploy | 배포 관련 변경
 
 ### 4단계: 도메인 테크스펙
 > **Why:** 복잡한 비즈니스 로직을 코드로 짜기 전에 시각화하여 논리적 오류를 사전에 방지합니다. <br>
+> * [👉 **[상세] 공통 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EA%B3%B5%ED%86%B5-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 > * [👉 **[상세] 유저 도메인 테크 스펙**](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/%5BBE%5D-%EC%9C%A0%EC%A0%80-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC-%EC%8A%A4%ED%8E%99)
 
 ### 5단계: 인증/인가 설계
