@@ -55,6 +55,8 @@
 | **CI/CD** | GitHub Actions | 코드 저장소와 통합이 용이하고 별도 서버 구축 비용 없음 | **vs Jenkins:** 별도 마스터 노드 관리 비용 및 학습 곡선이 높아 배제 |
 | **Storage** | AWS S3 | 정적 파일(이미지)의 높은 내구성과 저렴한 보관 비용 | **vs EBS:** 웹 서버 다중화 시 파일 공유가 어렵고 용량 확장이 번거로움 |
 
+#### 선정 이유 페이지 목록
+##### 📄 [인프라 접근 제어 방식 분석](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SSM)
 <br>
 
 ## 4. 인프라 아키텍처 (Architecture Diagram)
