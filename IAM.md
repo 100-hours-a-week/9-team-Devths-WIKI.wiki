@@ -27,7 +27,8 @@ MFA가 되어있지않으면, 권한 부족으로 수행할 수 없습니다.
 | 구분 | 사용자 | 주요 할당 정책 | 접근 수준 |
 | --- | --- | --- | --- |
 | **Cloud Admin** | david, henry | `AdministratorAccess`, `Force-MFA-Factor` | 인프라 전권한 및 보안 관리 |
-| **Full-Stack** | neon, yun | `ReadOnlyAccess` (S3, EC2, DB 등), `SSM-Session`, `Force-MFA-Factor`, `S3-Access-Devths-dev` | 전체 리소스 모니터링 및 읽기 권한 |
+| **Full-Stack** | neon, yun | `ReadOnlyAccess` (S3, EC2, DB 등), `SSM-Session`, `Force-MFA-Factor`, `S3-Access-Devths-dev` | 리소스 모니터링 및 읽기 권한 |
+| **AI** | estar | `ReadOnlyAccess` (S3, EC2 등), `SSM-Session`, `Force-MFA-Factor`, `S3-Access-Devths-dev` | 리소스 모니터링 및 읽기 권한 |
 | **Backend** | s3 | `S3-Access-Devths-dev` | CLI용 MFA 팩터 없는 개발용 S3 권한 |
 | **CI/CD** | github-actions | `S3-Access-Devths-artifact`, `AWSCodeDeployRole` | CLI용 MFA 팩터 없는 CI 전용 S3 버킷 권한 |
 <br>
