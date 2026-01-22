@@ -102,7 +102,7 @@
 | :--- | :--- | :--- | :--- |
 | **Web Server (EC2)** | HTTP(80), HTTPS(443) | All Traffic | Any (0.0.0.0/0) |
 | **Database (RDS)** | MySQL(3306) | None | Web Server SG |
-| **SSM ** | None | HTTPS(443) | 관리자 IP Only |
+| **SSM** | None | HTTPS(443) | 관리자 IP Only |
 
 #### 📄 [인프라 접근 제어 방식](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SSM)
 #### 📄 [최소 권한 원칙 기반 IAM 설계 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/IAM)
