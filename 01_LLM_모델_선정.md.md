@@ -1,7 +1,7 @@
 # LLM 및 AI 모델 선정 - 테스트 항목 정리
 
-> **작성 상태**: 🔄 테스트 항목 정리 중  
-> **최종 업데이트**: 2026-01-25  
+> **작성 상태**: ✅ 완료 (V2+ 벤치마크 테스트 완료)  
+> **최종 업데이트**: 2026-01-27  
 > **목적**: 각 기능별로 테스트할 모델 목록 정리 및 매핑
 
 ---
@@ -32,16 +32,17 @@
 
 | 모델명 | 제공사 | 타입 | 비용 | 한국어 지원 | 테스트 상태 |
 |--------|--------|------|------|:----------:|:----------:|
-| **pytesseract** | Google (OSS) | 로컬 라이브러리 | 무료 | ✅ | ✅ 선정 |
-| **Gemini Vision API** | Google | 상용 API | $0.0025/페이지 | ✅ | ❌ 제외 (비용) |
-| **CLOVA OCR** | Naver | 상용 API | $0.002/페이지 | ✅ | ❌ 제외 (비용) |
+| **Gemini VLM** | Google | 상용 API | 무료 (일일한도) | ✅ | ✅ 1순위 (CER 0.08) |
+| **EasyOCR** | JaidedAI (OSS) | 로컬 라이브러리 | 무료 | ✅ | ✅ 3순위 (속도 1위) |
+| **CLOVA OCR** | Naver | 상용 API | $0.002/페이지 | ✅ | ✅ 2순위 (한글 98.6%) |
+| **pytesseract** | Google (OSS) | 로컬 라이브러리 | 무료 | ⚠️ | ❌ 권장안함 (22.9%) |
 | **PaddleOCR** | Baidu (OSS) | 로컬 라이브러리 | 무료 | ✅ | 🔄 검토 가능 |
-| **EasyOCR** | JaidedAI (OSS) | 로컬 라이브러리 | 무료 | ✅ | 🔄 검토 가능 |
-| **Tesseract.js** | 커뮤니티 (OSS) | 브라우저/Node.js | 무료 | ✅ | 🔄 검토 가능 |
 
-**선정 근거**:
-- **pytesseract**: 비용 최우선 (월 4,900 페이지 처리 시 $0 vs Gemini $12.25)
-- 포트폴리오 평균 20페이지 → 페이지당 과금 모델은 비용 부담
+**선정 근거** (상세: [02_OCR_모델_선정.md](./02_OCR_모델_선정.md)):
+- **Gemini VLM**: CER 1위 (0.08), 무료 (일일 1,500요청), 문맥 기반 오류 수정
+- **EasyOCR**: 속도 1위 (1.8초), 무료, Fallback용
+- **CLOVA OCR**: 한글정확도 1위 (98.6%), 유료지만 고정확도 필요시
+- **pytesseract**: ❌ 한글정확도 22.9%로 **사용 불가**
 
 ---
 
@@ -71,7 +72,8 @@
 
 | 모델명 | 제조사 | 크기 | 라이선스 | 한국어 성능 | 매칭 점수 | 테스트 상태 |
 |--------|--------|------|---------|:----------:|:---------:|:----------:|
-| **EXAONE-3.0-7.8B-Instruct** | LG AI Research | 7.8B | Apache 2.0 | ⭐⭐⭐⭐⭐ | **90점** | ✅ V2+ 선정 |
+| **EXAONE-3.5-7.8B-Instruct** | LG AI Research | 7.8B | Apache 2.0 | ⭐⭐⭐⭐⭐ | **75-80점** | ✅ V2+ 선정 |
+| **EXAONE-3.5-32B-Instruct** | LG AI Research | 32B | Apache 2.0 | ⭐⭐⭐⭐⭐ | **85-90점** ✅ | ✅ 꼬리질문용 |
 | **A.X-3.1-Light** | SKT | ~8B | - | ⭐⭐⭐⭐⭐ | 85점 | ✅ 완료 (후보 2) |
 | **Llama-3-Korean-Bllossom-8B** | MLP-KTLim | 8B | Llama 3 | ⭐⭐⭐⭐ | 85점 | ✅ 완료 (후보 3) |
 | **Qwen3-8B** | Alibaba | 8B | Apache 2.0 | ⭐⭐⭐ | - | ❌ 탈락 (영어 출력) |
@@ -89,14 +91,16 @@
 
 | 모델명 | 제조사 | 크기 | GPU 요구사항 | 예상 성능 | 테스트 상태 |
 |--------|--------|------|-------------|:---------:|:----------:|
-| **EXAONE-3.0-32B-Instruct** | LG AI Research | 32B | A100 40GB x1 | 95점+ | 🔄 V4+ 검토 |
+| **EXAONE-3.5-32B-Instruct** | LG AI Research | 32B | A100 40GB x1 | **88점** ✅ | ✅ 벤치마크 완료 |
 | **Llama-3.1-70B-Instruct** | Meta | 70B | A100 80GB x2 | 95점+ | 🔄 V4+ 검토 |
 | **Qwen2.5-72B-Instruct** | Alibaba | 72B | A100 80GB x2 | 95점+ | 🔄 V4+ 검토 |
 | **Yi-34B** | 01.AI | 34B | A100 40GB x1 | 90점+ | 🔄 V4+ 검토 |
 
 **선정 근거 (V2+ - 자체 서빙)**:
-- **EXAONE-3.0-7.8B**: 매칭 점수 90점 (최고), 한국어 자연스러움 최고, Apache 2.0
-- 트래픽 10,000건/월 이상 시 자체 서빙이 비용 효율적 ($200 고정 vs Gemini $225)
+- **EXAONE-3.5-7.8B**: 품질 75-80점, 빠른 응답 (~10-15초), L4 GPU로 구동 가능
+- **EXAONE-3.5-32B**: 꼬리질문 품질 **85-90점** (최고), 면접 모드 권장
+- 트래픽 10,000건/월 이상 시 자체 서빙이 비용 효율적
+- **추론 프레임워크**: vLLM Docker 권장 (Continuous Batching, PagedAttention)
 
 ---
 
@@ -240,7 +244,7 @@
 
 | API | 기능 | 테스트 모델 목록 | 우선순위 모델 (V1) | 우선순위 모델 (V2+) | 비고 |
 |-----|------|----------------|------------------|-------------------|------|
-| **1. /ai/text/extract** | OCR + 분석 | • pytesseract (OCR)<br>• Gemini Flash (분석)<br>• EXAONE-7.8B (분석) | **pytesseract + Gemini Flash** | **pytesseract + EXAONE-7.8B** | OCR은 무료 우선, LLM은 정확도 우선 |
+| **1. /ai/text/extract** | OCR + 분석 | • Gemini VLM (OCR)<br>• EasyOCR (Fallback)<br>• EXAONE-7.8B (분석) | **Gemini VLM + Gemini Flash** | **EasyOCR + EXAONE-3.5** | OCR은 정확도 우선, LLM은 단독 사용 |
 | **2. /ai/chat (general)** | 일반 대화 | • Gemini 3 Flash<br>• Gemini 3 Pro<br>• EXAONE-7.8B<br>• A.X-3.1-Light | **Gemini 3 Flash** | **EXAONE-7.8B** | 빠른 응답 속도 + RAG 성능 |
 | **2. /ai/chat (interview_question)** | 면접 질문 | • Gemini 3 Pro<br>• EXAONE-7.8B<br>• A.X-3.1-Light | **Gemini 3 Pro** | **EXAONE-7.8B** | 질문 품질 최우선 |
 | **2. /ai/chat (interview_report)** | 면접 리포트 | • Gemini 3 Pro<br>• EXAONE-7.8B<br>• A.X-3.1-Light | **Gemini 3 Pro** | **EXAONE-7.8B** | 분석 깊이 중요 |
@@ -328,18 +332,17 @@
 
 **테스트 항목**: 이력서 3개 + 포트폴리오 2개 (평균 20페이지) = 총 5개 문서
 
-| 모델 | 한국어 정확도 | 처리 속도 | 레이아웃 보존 | 비용 (월 4,900 페이지) | 테스트 결과 |
-|------|:------------:|:--------:|:------------:|:---------------------:|:----------:|
-| **pytesseract** | ~90% | 2-3초/페이지 | ⚠️ 제한적 | **$0** | ✅ 선정 |
-| **Gemini Vision** | ~95% | 1-2초/페이지 | ✅ 우수 | **$12.25** | ❌ 비용 |
-| **CLOVA OCR** | ~95% | 1-2초/페이지 | ✅ 우수 | **$7.80** | ❌ 비용 |
-| **PaddleOCR** | ~92% | 2-3초/페이지 | ⚠️ 보통 | $0 | 🔄 검토 가능 |
-| **EasyOCR** | ~91% | 3-4초/페이지 | ⚠️ 보통 | $0 | 🔄 검토 가능 |
+| 모델 | CER | 한글정확도 | 처리 속도 | 비용 | 테스트 결과 |
+|------|:---:|:----------:|:--------:|:----:|:----------:|
+| **Gemini VLM** | **0.08** 🏆 | 97.4% | 3.89초 | 무료 (1,500요청/일) | ✅ 1순위 |
+| **CLOVA OCR** | 0.30 | **98.6%** 🏆 | 3.13초 | $0.002/페이지 | ✅ 2순위 |
+| **EasyOCR** | 0.12 | 92.1% | **1.80초** 🏆 | 무료 | ✅ 3순위 (Fallback) |
+| **pytesseract** | 0.77 | 22.9% | 2.28초 | 무료 | ❌ 사용불가 |
 
-**선정 근거**:
-- 포트폴리오 평균 20페이지 → 페이지당 과금 모델은 비용 폭증
-- pytesseract 정확도 90%는 LLM 분석 단계에서 보완 가능
-- 월 $12 절감 (연간 $144)
+**선정 근거** (상세: [02_OCR_모델_선정.md](./02_OCR_모델_선정.md)):
+- **Gemini VLM**: CER 1위, 문맥 기반 오류 수정, 무료 (1,500요청/일)
+- **EasyOCR**: Fallback용, 속도 1위, 로컬 구동
+- **pytesseract**: ❌ 한글정확도 22.9%로 **사용 불가**
 
 ---
 
@@ -376,11 +379,11 @@
 | **F1: 채팅** | Gemini Flash, Pro, GPT-4o | ✅ 완료 | 2026-01-20 |
 | **F2: 면접 Q&A** | Gemini Flash, Pro, GPT-4o | ✅ 완료 | 2026-01-20 |
 | **F3: 이력서 분석** | Gemini Flash, Pro, GPT-4o | ✅ 완료 | 2026-01-20 |
-| **F6: OCR** | pytesseract, Gemini Vision, CLOVA | ✅ 완료 | 2026-01-25 |
+| **F6: OCR** | Gemini VLM, EasyOCR, CLOVA | ✅ 완료 | 2026-01-25 |
 
 **결과**:
 - V1 (MVP): Gemini 3 Flash/Pro 선정
-- OCR: pytesseract 선정 (비용 최우선)
+- OCR: Gemini VLM 선정 (CER 1위, 무료)
 
 ---
 
@@ -444,7 +447,7 @@
 | **이력서 분석** | Gemini 3 Flash | EXAONE-7.8B | EXAONE-32B |
 | **채용공고 분석** | Gemini 3 Flash | EXAONE-7.8B | EXAONE-32B |
 | **면접 리포트** | Gemini 3 Pro | EXAONE-7.8B | EXAONE-32B |
-| **OCR** | pytesseract | pytesseract | pytesseract |
+| **OCR** | Gemini VLM | EasyOCR | Gemini VLM |
 | **VectorDB** | ChromaDB | ChromaDB | Milvus |
 
 #### 5.1.2 선정 근거 요약
@@ -462,10 +465,10 @@
 - ✅ Apache 2.0 라이선스 (상업 사용 가능)
 - ✅ 비용 효율 (월 10,000 요청 이상 시 $200 고정 vs Gemini $225)
 
-**OCR - pytesseract**:
-- ✅ 완전 무료 (월 $12 절감)
-- ✅ 정확도 90%는 LLM 분석 단계에서 보완 가능
-- ✅ 포트폴리오 20페이지 → 페이지당 과금 모델 부담
+**OCR - Gemini VLM / EasyOCR** (상세: [02_OCR_모델_선정.md](./02_OCR_모델_선정.md)):
+- ✅ Gemini VLM: CER 1위 (0.08), 무료 (1,500요청/일)
+- ✅ EasyOCR: Fallback용, 속도 1위, 로컬 구동
+- ❌ pytesseract: 한글정확도 22.9%로 **사용 불가**
 
 **VectorDB - ChromaDB**:
 - ✅ 무료, Python 네이티브, LangChain 공식 지원
@@ -578,62 +581,4 @@
 
 ---
 
-## 6. 다음 단계
 
-### 6.1 즉시 실행 (V1-V2)
-
-- [x] EXAONE-3.0-7.8B vLLM 배포
-- [ ] 프로덕션 환경 테스트
-- [ ] 모니터링 대시보드 구축
-- [ ] 사용자 피드백 수집 체계 구축
-
-### 6.2 단기 계획 (1-3개월)
-
-- [ ] A/B 테스트 진행 (EXAONE vs A.X-3.1)
-- [ ] 프롬프트 최적화로 응답 길이 조정
-- [ ] 응답 시간 최적화 (TTFT < 300ms 목표)
-- [ ] 비용 모니터링 및 스팟 인스턴스 전환
-- [ ] RAG 성능 개선 (RAGAS > 0.8 목표)
-
-### 6.3 중기 계획 (3-6개월)
-
-- [ ] 트래픽 50,000 요청/월 도달 시 L4 x2 확장
-- [ ] Embedding 모델 선정 및 테스트
-- [ ] 개인정보 마스킹 모델 선정 및 구현
-- [ ] Reranker 모델 테스트 및 RAG 성능 측정
-
-### 6.4 장기 계획 (6-12개월)
-
-- [ ] EXAONE-32B 전환 (트래픽 100,000+ 요청/월)
-- [ ] VectorDB 마이그레이션 (ChromaDB → Milvus)
-- [ ] 멀티모달 기능 추가 (이미지 기반 면접)
-- [ ] EXAONE-70B+ 신모델 출시 시 평가
-
----
-
-## 7. 참고 문서
-
-### 7.1 내부 문서
-
-- [01_LLM_선정_REVISED.md](./01_LLM_선정_REVISED.md) - LLM 선정 상세 분석
-- [02_OCR_모델_선정.md](./02_OCR_모델_선정.md) - OCR 모델 선정
-- [09_임베딩_모델_선정.md](./09_임베딩_모델_선정.md) - Embedding 모델 선정
-- [14_VectorDB_선정.md](./14_VectorDB_선정.md) - VectorDB 선정
-- [06_개인정보_마스킹_모델_선정.md](./06_개인정보_마스킹_모델_선정.md) - Masking 모델 선정
-- [12_Reranker_선정.md](./12_Reranker_선정.md) - Reranker 선정
-- [13_평가_도구_선정.md](./13_평가_도구_선정.md) - 평가 도구 선정
-
-### 7.2 외부 자료
-
-- [Gemini API Pricing](https://ai.google.dev/pricing)
-- [OpenAI API Pricing](https://openai.com/pricing)
-- [vLLM Documentation](https://docs.vllm.ai/)
-- [Hugging Face Model Hub](https://huggingface.co/models)
-- [RAGAS Documentation](https://docs.ragas.io/)
-- [Langfuse Documentation](https://langfuse.com/docs)
-
----
-
-**문서 상태**: 🔄 **테스트 항목 정리 완료**  
-**최종 업데이트**: 2026-01-25  
-**작성자**: AI 팀
