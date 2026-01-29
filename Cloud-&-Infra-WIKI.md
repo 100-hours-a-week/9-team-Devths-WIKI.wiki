@@ -75,9 +75,9 @@
 ### 4.2. 아키텍처 변천사 (History)
 서비스 확장과 과제 진행 단계에 따라 아키텍처가 어떻게 발전했는지 기록합니다.
 
-* **[Step 1] Big Bang 수작업 배포:** 단일 EC2, Public IP 직접 접근, 수동 배포 [👉 상세 보기](#-step-1-big-bang-방식-수작업-배포-설계)
-* **[Step 2] CI 도입:** 테스트 자동화 및 빌드 파이프라인 구축, Docker 도입 [👉 상세 보기](#-step-2-ci지속적-통합-파이프라인-구축-설계)
-* **[Step 3] CD 도입:** 무중단 배포(Blue/Green) 적용, Load Balancer 도입 [👉 상세 보기](#-step-3-cd지속적-배포-파이프라인-구축-설계)
+* **[📄 Step 1] [V1 스프린트 진행상황:** 단일 EC2, 프로세스 기반, Nginx, S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1)**
+* **[📄 Step 2] [V2 스프린트 진행상황:** 다중 인스턴스, Docker, ALB 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2)**
+* **[📄 Step 3] [V3 스프린트 진행상황:** 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
 
 <br>
 
