@@ -104,7 +104,7 @@ CodeDeploy는 배포 단계별 로그를 남기고, 동일한 절차로 배포�
 V1은 환경 특성에 따라 배포 방식을 분리함.<br>
 
 ### 5.1 NonProd(Develop/Release) 자동 배포<br>
-<img width="800" height="250" alt="image" src="https://github.com/user-attachments/assets/cfc1de77-8012-43ce-94e3-93e0a7b33659" />
+<img width="800" height="250" alt="image" src="https://github.com/user-attachments/assets/6b26cc82-a9a5-434b-8246-ba652a0b079d" />
 
 NonProd는 기능 검증이 핵심이므로 자동 배포를 적용함.<br>
 `develop`, `release`에 Merge되면 CI를 통과한 후 아티팩트가 생성되고, CodeDeploy로 자동 반영됨.<br>
