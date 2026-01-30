@@ -75,9 +75,9 @@
 ### 4.2. 아키텍처 변천사 (History)
 서비스 확장과 과제 진행 단계에 따라 아키텍처가 어떻게 발전했는지 기록합니다.
 
-* **📄[Step 1] [V1 스프린트 진행상황: 단일 EC2, 프로세스 기반, Nginx, S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1)**
-* **📄[Step 2] [V2 스프린트 진행상황: 다중 인스턴스, Docker, ALB 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2)**
-* **📄[Step 3] [V3 스프린트 진행상황: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
+* #### **📄[Step 1] [V1 스프린트 진행상황: 단일 EC2, 프로세스 기반, Nginx, S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1)**
+* #### **📄[Step 2] [V2 스프린트 진행상황: 다중 인스턴스, Docker, ALB 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2)**
+* #### # **📄[Step 3] [V3 스프린트 진행상황: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
 
 <br>
 
@@ -86,7 +86,7 @@
 ### 5.1. 프로세스 흐름도
 ![CI/CD Flow](https://placehold.co/600x200?text=Insert+CI/CD+Flow)
 
-### 4.2. 파이프라인 상세 명세
+### 5.2. 파이프라인 상세 명세
 | 단계 | Trigger 조건 | 수행 작업 (Jobs) | 산출물 (Artifact) | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
 | **CI (통합)** | `dev` 브랜치 Push | 1. Java 17 Setup<br>2. Gradle Build<br>3. Unit Test 실행 | Docker Image (Tag: dev-${sha}) | 실패 시 Slack 알림 |
@@ -114,9 +114,9 @@
 <br>
 
 ## 7. 모니터링 및 로깅 (Monitoring & Logging)
-* **📄[Step 1] [V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
-* **📄[Step 2] [V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
-* **📄[Step 3] [V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
+* #### **📄[Step 1] [V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
+* #### **📄[Step 2] [V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
+* #### **📄[Step 3] [V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
 
 
 <br>
