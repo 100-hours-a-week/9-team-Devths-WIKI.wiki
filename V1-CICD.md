@@ -138,6 +138,16 @@ V1은 배포 재현성과 감사 추적을 위해 S3를 아티팩트 저장소�
 GitHub Actions 또는 배포 후처리 단계에서 성공/실패 여부를 Discord로 전송함.<br>
 NonProd와 Prod 알림 채널을 분리하여, 환경별로 필요한 사람에게만 정보가 전달되도록 구성함.<br>
 
+<details open>
+<summary><b>NonProd 알림 보기</b> (펼치기/접기)</summary>
+   <img width="1133" height="1036" alt="image" src="https://github.com/user-attachments/assets/d39802f4-d571-403d-a780-735bd3df092f" />
+</details>
+<br>
+<details open>
+<summary><b>Prod 알림 보기</b> (펼치기/접기)</summary>
+   <img width="1126" height="978" alt="image" src="https://github.com/user-attachments/assets/e24fdeb1-191c-4dd4-b644-e2f4edd65df8" />
+   <img width="1119" height="969" alt="image" src="https://github.com/user-attachments/assets/6e34ec11-f9f2-4038-b7d0-fa9e53e291af" />
+</details>
 <br>
 
 ## 8. SLI-SLO 연계<br>
@@ -159,8 +169,6 @@ V1에서는 배포 품질을 운영 관점의 목표로 관리하기 위해 SLI/
 개발자가 PR을 생성하고 `develop` 또는 `release`로 Merge함.<br>
 CI가 Lint/정적 분석/테스트/빌드를 수행하고, S3에 아티팩트를 업로드함.<br>
 CodeDeploy가 NonProd에 자동 배포하고, 결과를 Discord로 알림함.<br>
-
-<br>
 
 ### 9.2 Prod 배포 흐름<br>
 
