@@ -92,36 +92,24 @@
 <br>
 
 ## 6. 보안 및 네트워크 전략 (Security & Network)
-
-> **Security Checklist:**
-> * [ ] 모든 RDS는 Private Subnet에 위치했는가?
-> * [ ] Security Group은 최소 권한(Least Privilege)으로 설정되었는가?
-> * [ ] 민감 정보(.env, Key)는 GitHub에 올라가 있지 않은가?
-
-| 리소스 | Inbound Rule | Outbound Rule | 접근 허용 대상 |
-| :--- | :--- | :--- | :--- |
-| **Web Server (EC2)** | HTTP(80), HTTPS(443) | All Traffic | Any (0.0.0.0/0) |
-| **Database (RDS)** | MySQL(3306) | None | Web Server SG |
-| **SSM** | None | HTTPS(443) | IAM 권한으로 접속 |
-
-#### 📄 [인프라 접근 제어 방식](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SSM)
-#### 📄 [최소 권한 원칙 기반 IAM 설계 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/IAM)
-#### 📄 [SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SLI-SLO)
+> 과제 요구사항에 맞춰 작성된 상세 설계 문서들입니다. (제목 클릭 시 상세 페이지로 이동)
+### 📄 [인프라 접근 제어 방식](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SSM)
+### 📄 [최소 권한 원칙 기반 IAM 설계 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/IAM)
 
 <br>
 
-## 7. 모니터링 및 로깅 (Monitoring & Logging)
-* #### **📄[Step 1] [V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
-* #### **📄[Step 2] [V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
-* #### **📄[Step 3] [V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
-
+## 7. 장애대응 및 모니터링 (Monitoring & Logging)
+* ### **📄[공통] [SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SLI-SLO)**
+* **요약:** 서비스 진화(V1~V3)에 따른 단계별 SLI/SLO 지표 설정 및 변경 이력입니다.
+* ### **📄[Step 1] [V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
+* **요약:** 단일 인스턴스 환경에서 AWS CloudWatch를 활용한 기초 모니터링 구축 과정을 다룹니다.
+* ### **📄[Step 2] [V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
+* **요약:** Prometheus와 Grafana를 도입하여 분산된 서버의 지표를 통합 관리하는 과정을 설명합니다.
+* ### **📄[Step 3] [V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
+* **요약:** K8s 클러스터 환경에 최적화된 모니터링 체계와 컨테이너 기반 메트릭 수집 방법을 다룹니다.
 
 <br>
 
 ## 8. 트러블슈팅 (Troubleshooting Log)
 > 인프라/배포 관련 장애 발생 및 해결 기록
-
-| 날짜 | 장애 내용 (Issue) | 원인 (Root Cause) | 해결 방법 (Solution) | 재발 방지 (Action Item) |
-| :--- | :--- | :--- | :--- | :--- |
-| 202X.MM.DD | 배포 후 502 Bad Gateway | Nginx 설정 파일 문법 오류 | 롤백 후 설정 수정 재배포 | CI 단계에 nginx -t 검사 추가 |
-| 202X.MM.DD | DB 연결 초과 에러 | 커넥션 풀 설정 미흡 | max_connection 값 상향 조정 | HikariCP 설정 최적화 문서 작성 |
+#### [칸반 보드 트러블 슈팅 보러가기](https://github.com/orgs/100-hours-a-week/projects/287/views/13)
