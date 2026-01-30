@@ -102,6 +102,11 @@
 
 * **CloudWatch Logs**: 모든 관리 작업 로그를 실시간 전송.
 * **S3**: 개인정보 보호 정책에 의거, 접속 로그를 2년간 의무 보관 설정.
+<details open>
+<summary><b>로그 기록 및 알림 이미지</b> (펼치기/접기)</summary>
+   <img width="611" height="749" alt="image" src="https://github.com/user-attachments/assets/dcb1fa7b-45ec-4f96-9477-1c579b6a6d28" />
+   <img width="1000" height="400" alt="image" src="https://github.com/user-attachments/assets/f80f79a4-0cdd-4d3f-9f7d-b1cd0394f3e4" />
+</details>
 
 ---
 
