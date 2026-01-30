@@ -82,7 +82,7 @@
 
 <br>
 
-## 5. 배포 파이프라인 (CI/CD Pipeline)
+## 5. 현재 배포 파이프라인 (CI/CD Pipeline)
 
 ### 5.1. 프로세스 흐름도
 ![CI/CD Flow](https://placehold.co/600x200?text=Insert+CI/CD+Flow)
@@ -90,7 +90,7 @@
 ### 5.2. 파이프라인 상세 명세
 | 단계 | Trigger 조건 | 수행 작업 (Jobs) | 산출물 (Artifact) | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| **CI (통합)** | `dev` 브랜치 Push | 1. Java 17 Setup<br>2. Gradle Build<br>3. Unit Test 실행 | Docker Image (Tag: dev-${sha}) | 실패 시 Slack 알림 |
+| **CI (통합)** | `dev` 브랜치 Push | 1. Java 21 Setup<br>2. Gradle Build<br>3. Unit Test 실행 | Docker Image (Tag: dev-${sha}) | 실패 시 Discord 알림 |
 | **CD (배포)** | `main` 브랜치 Merge | 1. AWS Credentials 설정<br>2. S3 업로드 (CodeDeploy)<br>3. Deploy Trigger | 서비스 배포 완료 | 무중단 배포 적용 |
 
 ### **📄[[Step 1] V1 CICD: S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-CICD)**
