@@ -111,6 +111,7 @@ NonProd는 기능 검증이 핵심이므로 자동 배포를 적용함.<br>
 <br>
 
 ### 5.2 Prod(Main) 수동 트리거 배포<br>
+<img width="800" height="250" alt="image" src="https://github.com/user-attachments/assets/2256a1a8-7b9b-4644-b3fd-442f4e258ae2" />
 
 Prod는 서비스 안정성이 최우선이므로 자동 배포를 금지하고 **수동 트리거 배포**로 통제함.<br>
 `main` 반영 후 GitHub Actions에서 **workflow_dispatch(수동 실행)**로 배포를 시작함.<br>
