@@ -40,7 +40,7 @@
 | :--- | :--- | :--- |
 | **Cloud Provider** | AWS (Amazon Web Services) | |
 | **Region / Zone** | ap-northeast-2 (Seoul) | Zone a, c 사용 |
-| **Domain** | `https://api.example.com` | Route53 관리 |
+| **Domain** | `devths.com` | Route53 관리 |
 | **Server OS** | Ubuntu 22.04 LTS | |
 | **Infra 담당자** | david.lee(이도연), henry.myeong(명혜성) | |
 
@@ -54,6 +54,8 @@
 | **Database** | MySQL 8.0 | 관계형 데이터 구조가 명확하고 트랜잭션 관리가 중요함 | **vs MongoDB:** 정형화된 데이터라 NoSQL보다 RDBMS가 데이터 무결성 보장에 유리 |
 | **CI/CD** | GitHub Actions | 코드 저장소와 통합이 용이하고 별도 서버 구축 비용 없음 | **vs Jenkins:** 별도 마스터 노드 관리 비용 및 학습 곡선이 높아 배제 |
 | **Storage** | AWS S3 | 정적 파일(이미지)의 높은 내구성과 저렴한 보관 비용 | **vs EBS:** 웹 서버 다중화 시 파일 공유가 어렵고 용량 확장이 번거로움 |
+
+📄 [기술 스택 선정 근거 더보기](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/Tech)
 
 <br>
 
@@ -99,17 +101,21 @@
 <br>
 
 ## 7. 장애대응 및 모니터링 (Monitoring & Logging)
-* ### **📄[공통] [SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SLI-SLO)**
+> 모니터링 및 장애에 대해서 작성된 문서들입니다. 
+### **📄[[공통]SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SLI-SLO)**
 * **요약:** 서비스 진화(V1~V3)에 따른 단계별 SLI/SLO 지표 설정 및 변경 이력입니다.
-* ### **📄[Step 1] [V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
+
+### **📄[[Step 1] V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
 * **요약:** 단일 인스턴스 환경에서 AWS CloudWatch를 활용한 기초 모니터링 구축 과정을 다룹니다.
-* ### **📄[Step 2] [V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
+
+### **📄[[Step 2] V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
 * **요약:** Prometheus와 Grafana를 도입하여 분산된 서버의 지표를 통합 관리하는 과정을 설명합니다.
-* ### **📄[Step 3] [V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
+
+### **📄[[Step 3] V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
 * **요약:** K8s 클러스터 환경에 최적화된 모니터링 체계와 컨테이너 기반 메트릭 수집 방법을 다룹니다.
 
 <br>
 
 ## 8. 트러블슈팅 (Troubleshooting Log)
 > 인프라/배포 관련 장애 발생 및 해결 기록
-#### [칸반 보드 트러블 슈팅 보러가기](https://github.com/orgs/100-hours-a-week/projects/287/views/13)
+#### [트러블 슈팅 보러가기](https://github.com/orgs/100-hours-a-week/projects/287/views/13)
