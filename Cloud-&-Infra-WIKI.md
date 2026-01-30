@@ -77,7 +77,7 @@
 
 * ### **📄[Step 1] [V1 스프린트 진행상황: 단일 EC2, 프로세스 기반, Nginx, S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1)**
 * ### **📄[Step 2] [V2 스프린트 진행상황: 다중 인스턴스, Docker, ALB 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2)**
-* ### # **📄[Step 3] [V3 스프린트 진행상황: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
+* ### **📄[Step 3] [V3 스프린트 진행상황: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
 
 <br>
 
