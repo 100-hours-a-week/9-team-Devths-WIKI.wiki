@@ -102,7 +102,7 @@
 
 <br>
 
-## 7. 장애대응 및 모니터링 (Monitoring & Logging)
+## 7. 장애대응 및 부하테스트, 모니터링 (Monitoring & Logging)
 > 모니터링 및 장애에 대해서 작성된 문서들입니다. 
 ### **📄[[공통]SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SLI-SLO)**
 * **요약:** 서비스 진화(V1~V3)에 따른 단계별 SLI/SLO 지표 설정 및 변경 이력입니다.
