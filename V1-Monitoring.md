@@ -35,7 +35,7 @@ CloudWatch는 사용자 정의 메트릭이 늘어날수록 비용이 선형적�
 ## 4. CloudWatch로만 모니터링한 이유<br>
 
 ### 4.1 V1 단계의 목표가 “최단 시간 내 운영 가시성 확보”였음<br>
-<img width="1708" height="928" alt="image" src="https://github.com/user-attachments/assets/abd10660-ef58-489a-8ec6-2501fafa1899" />
+<img width="1000" height="500" alt="image" src="https://github.com/user-attachments/assets/abd10660-ef58-489a-8ec6-2501fafa1899" />
  - 실제 수집한 매트릭
 
 V1에서 가장 중요한 것은 완벽한 관측 플랫폼 구축이 아니라, **장애를 빠르게 감지하고 원인에 접근 가능한 수준의 가시성을 최소 비용/최소 복잡도로 확보하는 것**이었음.<br>
