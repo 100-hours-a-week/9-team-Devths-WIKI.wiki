@@ -140,13 +140,13 @@ NonProd와 Prod 알림 채널을 분리하여, 환경별로 필요한 사람에�
 
 <details open>
 <summary><b>NonProd 알림 보기</b> (펼치기/접기)</summary>
-   <img width="1133" height="1036" alt="image" src="https://github.com/user-attachments/assets/d39802f4-d571-403d-a780-735bd3df092f" />
+   <img width="900" height="800" alt="image" src="https://github.com/user-attachments/assets/d39802f4-d571-403d-a780-735bd3df092f" />
 </details>
 <br>
 <details open>
 <summary><b>Prod 알림 보기</b> (펼치기/접기)</summary>
-   <img width="1126" height="978" alt="image" src="https://github.com/user-attachments/assets/e24fdeb1-191c-4dd4-b644-e2f4edd65df8" />
-   <img width="1119" height="969" alt="image" src="https://github.com/user-attachments/assets/6e34ec11-f9f2-4038-b7d0-fa9e53e291af" />
+   <img width="900" height="800" alt="image" src="https://github.com/user-attachments/assets/e24fdeb1-191c-4dd4-b644-e2f4edd65df8" />
+   <img width="900" height="800" alt="image" src="https://github.com/user-attachments/assets/6e34ec11-f9f2-4038-b7d0-fa9e53e291af" />
 </details>
 <br>
 
