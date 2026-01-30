@@ -93,6 +93,13 @@
 | **CI (통합)** | `dev` 브랜치 Push | 1. Java 17 Setup<br>2. Gradle Build<br>3. Unit Test 실행 | Docker Image (Tag: dev-${sha}) | 실패 시 Slack 알림 |
 | **CD (배포)** | `main` 브랜치 Merge | 1. AWS Credentials 설정<br>2. S3 업로드 (CodeDeploy)<br>3. Deploy Trigger | 서비스 배포 완료 | 무중단 배포 적용 |
 
+### **📄[[Step 1] V1 CICD: S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-CICD)**
+
+### **📄[[Step 2] V2 CICD: ECR+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-CICD)**
+
+### **📄[[Step 3] V3 CICD: Helm+ArgoCD 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-CICD)**
+
+
 <br>
 
 ## 6. 보안 및 네트워크 전략 (Security & Network)
