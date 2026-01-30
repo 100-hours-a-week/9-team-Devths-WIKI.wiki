@@ -75,9 +75,9 @@
 ### 4.2. 아키텍처 변천사 (History)
 서비스 확장과 과제 진행 단계에 따라 아키텍처가 어떻게 발전했는지 기록합니다.
 
-* **📄[Step 1] [V1 스프린트 진행상황:** 단일 EC2, 프로세스 기반, Nginx, S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1)**
-* **📄[Step 2] [V2 스프린트 진행상황:** 다중 인스턴스, Docker, ALB 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2)**
-* **📄[Step 3] [V3 스프린트 진행상황:** 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
+* **📄[Step 1] [V1 스프린트 진행상황: 단일 EC2, 프로세스 기반, Nginx, S3+Code Deploy 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1)**
+* **📄[Step 2] [V2 스프린트 진행상황: 다중 인스턴스, Docker, ALB 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2)**
+* **📄[Step 3] [V3 스프린트 진행상황: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
 
 <br>
 
@@ -109,20 +109,14 @@
 
 #### 📄 [인프라 접근 제어 방식](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SSM)
 #### 📄 [최소 권한 원칙 기반 IAM 설계 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/IAM)
-
+#### 📄 [SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/SLI-SLO)
 
 <br>
 
 ## 7. 모니터링 및 로깅 (Monitoring & Logging)
-* **Metrics:** AWS CloudWatch (CPU, Memory, Disk I/O)
-* **Logging:**
-    * App Log: EC2 내부 저장 후 CloudWatch Logs Agent로 수집
-    * Access Log: S3 아카이빙
-* **Alerting:**
-    * CPU 80% 이상 5분 지속 시 Discord/Slack 알림
-    * 5xx 에러 발생 시 즉시 알림
-
-* **📄[SLI/SLO 문서](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3)**
+* **📄[Step 1] [V1 모니터링: 단일 EC2, CloudWatch 기반 배포](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Monitoring)**
+* **📄[Step 2] [V2 모니터링: 다중 인스턴스, 중앙 집중식 모니터링 도입](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V2-Monitoring)**
+* **📄[Step 3] [V3 모니터링: 쿠버네티스 적용](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V3-Monitoring)**
 
 
 <br>
