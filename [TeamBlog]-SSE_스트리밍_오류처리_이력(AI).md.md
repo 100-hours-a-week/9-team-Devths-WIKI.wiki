@@ -160,10 +160,104 @@
 
 ---
 
+---
+
+## 8. 문서 작성 이후 추가·수정 사항 (현재 코드베이스 기준)
+
+> 아래 내용은 **기존 문서(§1~§7) 작성일 이후**에 AI 서버(3.model)에 반영된 SSE·예외 처리·보안 관련 변경을 정리한 것입니다.  
+> 9-team-Devths-AI 저장소 커밋 또는 로컬 6.Final_Project/3.model 기준으로 참고하세요.
+
+### 8.1 예외 처리 개선 및 SSE 에러 핸들링 추가 (fix 커밋)
+
+| 항목 | 내용 |
+|------|------|
+| **관련 커밋** | [5631976](https://github.com/100-hours-a-week/9-team-Devths-AI/commit/5631976) (fix: 예외 처리 개선 및 SSE 에러 핸들링 추가), PR #104 머지 |
+| **처리 내용** | 채팅·면접 구간 예외 처리 보강 및 **SSE 스트림 내 에러 이벤트** 전송 로직 정리. |
+| **목적** | 스트리밍 중 예외 발생 시에도 HTTP 200 + error 이벤트로 클라이언트/BE에 안정적으로 전달. |
+
+### 8.2 API v1/v2 분리 및 v2 채팅 SSE 구조
+
+| 항목 | 내용 |
+|------|------|
+| **관련 커밋** | 017e20a (feat: API routes v1/v2 분리 및 모듈화), 43d8043 (feat: 아키텍처 모듈화) |
+| **처리 내용** | 채팅·마스킹·텍스트 추출 등 API를 **v1(하위 호환)** / **v2(현재)** 로 분리. v2 채팅은 `POST /ai/chat` 에서 스트리밍(SSE) 제공. |
+| **목적** | 스키마·동작 정리 및 SSE 엔드포인트 일원화. |
+
+### 8.3 SSE 에러 이벤트 통일 포맷 (v2)
+
+| 항목 | 내용 |
+|------|------|
+| **파일** | `app/api/routes/v2/_sse_errors.py` |
+| **처리 내용** | **백엔드(Spring)가 SSE 스트리밍 중 에러를 인식**할 수 있도록, 모든 에러를 통일된 JSON 포맷으로 전송하는 `sse_error_event(code, status, message, fallback)` 도입. |
+| **SSE 이벤트 타입** | `chunk`(정상 텍스트), `summary`(채팅방 제목), `session_state`(면접 세션), **`error`**(에러 발생), `[DONE]`(스트림 종료). |
+| **에러 payload** | `type: "error"`, `error: { code, status, message }`, `fallback`(사용자 표시용). |
+| **목적** | BE·프론트가 에러 시 동일한 구조로 파싱하여 처리·UX 일관성 확보. |
+
+### 8.4 v2 채팅 엔드포인트 예외 처리 (SSE 에러 코드)
+
+| 에러 코드 | HTTP status | 발생 상황 | fallback 메시지 예시 |
+|-----------|-------------|-----------|----------------------|
+| **PROMPT_BLOCKED** | 400 | 프롬프트 인젝션 차단(RiskLevel.BLOCK) | 프롬프트 인젝션 관련 안내 |
+| **VECTORDB_ERROR** | 404 | VectorDB에 문서 없음(분석 모드) | 업로드된 이력서/채용공고를 찾을 수 없습니다 |
+| **INTERNAL_ERROR** | 500 | 일반 채팅·면접 진행 중 미처리 예외 | 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요. |
+| **PARSE_FAILED** | 500 | 면접 질문 세트 JSON 파싱 실패, 꼬리질문 JSON 파싱 실패 | 질문 세트/꼬리질문 생성 중 오류 안내 |
+| **SESSION_NOT_FOUND** | 404 | 면접 세션에서 현재 질문 ID를 찾을 수 없음 | 세션 오류: 현재 질문을 찾을 수 없습니다. |
+| **LLM_ERROR** | 500 | 면접 리포트 생성 중 LLM 예외 | 면접 리포트 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요. |
+
+- 모든 경우 **HTTP 200 유지**, 본문에 `data: {"type":"error", ...}\n\n` 형태로 전송 후 필요 시 `data: [DONE]\n\n` 으로 스트림 종료.
+
+### 8.5 422 Validation Error 전역 핸들러 (main.py)
+
+| 항목 | 내용 |
+|------|------|
+| **파일** | `app/main.py` |
+| **처리 내용** | `RequestValidationError` 전역 `exception_handler` 등록. 422 발생 시 **요청 URL, Method, Body(최대 2000자), Errors(detail)** 를 로그에 기록 후 `JSONResponse(status_code=422, content={"detail": exc.errors()})` 반환. |
+| **목적** | 422 원인(필드 누락·타입 불일치) 디버깅 용이. |
+
+### 8.6 프롬프트 인젝션 방어 및 SSE 연동
+
+| 항목 | 내용 |
+|------|------|
+| **관련 커밋** | ce21bed (feat: 면접 기능 개선 및 보안 강화), 19d5537 (프롬프트 인젝션 로깅에도 safe_warning 적용) |
+| **파일** | `app/utils/prompt_guard.py`, v2 `chat.py` 진입 시점 |
+| **처리 내용** | 사용자 메시지에 대해 `check_prompt_injection()` 수행. **BLOCK** 시 `sse_error_event(PROMPT_BLOCKED, 400, ...)` 전송 후 `data: [DONE]\n\n` 반환. **WARNING** 시 로깅만 하고 계속 진행. |
+| **목적** | 시스템 프롬프트 탈취·역할 변경·인젝션 명령어 등 위험 입력 차단 및 SSE로 클라이언트에 명시적 에러 전달. |
+
+### 8.7 로그 인젝션(Log Injection) 방어
+
+| 항목 | 내용 |
+|------|------|
+| **관련 커밋** | 26aa75a, be738c0 (Potential fix Log Injection), 32b1530 (security: Fix Log Injection with sanitize), 615960f (task_id 로깅 시 sanitize) |
+| **파일** | `app/utils/log_sanitizer.py`, 채팅·마스킹 등 로깅 구간 |
+| **처리 내용** | 로그에 기록되는 사용자 입력·task_id 등에 **sanitize** 적용(개행·제어 문자 제거). `safe_info`, `safe_warning` 등으로 CRLF Injection 방어. |
+| **목적** | 로그 인젝션·개인정보 노출 위험 완화 및 코드 스캔 알림 대응. |
+
+### 8.8 v2 채팅 SSE 헤더
+
+| 항목 | 내용 |
+|------|------|
+| **파일** | `app/api/routes/v2/chat.py` — `StreamingResponse` |
+| **처리 내용** | `media_type="text/event-stream"`, `Cache-Control: no-cache`, `Connection: keep-alive`, `X-Accel-Buffering: no` 명시. |
+| **목적** | Nginx 등 프록시 버퍼링 비활성화 및 스트리밍 인식 안정화(기존 §6과 동일 정책, v2 적용). |
+
+---
+
 ## 요약: 오류 유형별 대응
 
-| 오류/현상 | 대응 커밋 | 조치 요약 |
-|-----------|-----------|-----------|
-| **422 Validation Error** | 108cbc79, 3c92d4bb, fc88d09b, b38257a1 | Swagger 예시·스키마 정리, 리포트 모드 스키마, 422 로깅·전용 처리 |
+| 오류/현상 | 대응 커밋/위치 | 조치 요약 |
+|-----------|----------------|-----------|
+| **422 Validation Error** | 108cbc79, 3c92d4bb, fc88d09b, b38257a1, **main.py 전역 핸들러** | Swagger 예시·스키마 정리, 리포트 모드 전용 처리, 422 시 Body/Errors 로깅 |
 | **504 Timeout** | 4a06f0e2 | 로깅 개선, SSE heartbeat로 유휴 구간에도 데이터 전송 |
-| **SSE 파싱/연결 문제** | 08916a45, 9b712c3b, 1b0268fd, 5bc83a8e | SSE 포맷 표준화, SSE 헤더 명시, ChromaDB None 필터 |
+| **SSE 파싱/연결 문제** | 08916a45, 9b712c3b, 1b0268fd, 5bc83a8e, **v2 SSE 헤더** | SSE 포맷 표준화, SSE 헤더 명시, ChromaDB None 필터 |
+| **SSE 스트림 내 에러** | **v2 _sse_errors.py, chat.py** | 통일된 error 이벤트 포맷(code/status/message/fallback), BE 연동 용이 |
+| **프롬프트 인젝션** | **ce21bed, prompt_guard.py** | BLOCK 시 400 + PROMPT_BLOCKED SSE 전송, WARNING 시 로깅 |
+| **로그 인젝션** | **log_sanitizer.py, 32b1530 등** | sanitize_log_input, safe_info/safe_warning 적용 |
+
+---
+
+## 문서 이력
+
+| 날짜 | 작성/수정 | 내용 |
+|------|-----------|------|
+| (최초 작성일) | | §1~§7: 9-team-Devths-AI 저장소 SSE·422/504·ChromaDB·머지 커밋 정리 |
+| 2026-02-08 | 보완 | §8 추가: 문서 작성 이후 추가·수정 사항(v2 SSE 에러 포맷, 예외 처리, 프롬프트/로그 인젝션 방어, 요약표·문서 이력 보강) |
