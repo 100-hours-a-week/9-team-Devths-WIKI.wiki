@@ -127,7 +127,7 @@ V2 컨테이너화 전환 상황에, 트래픽 발생 중에도 무중단으로 
 
 ## 데이터 동기화(DB)
 
-- EC2(Publisher) -> RDS(Subscriber) 논리적 복제 연결.
+- EC2(Publisher) -> RDS(Subscriber) 논리적 복제 연결.(Native Logical Replication) 
 - 실시간 데이터 동기화 상태 모니터링.
 
 ## 환경별 전환 내용
