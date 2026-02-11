@@ -60,8 +60,8 @@ V2 컨테이너화 전환 상황에, 트래픽 발생 중에도 무중단으로 
     - 데이터 동기화 100% 완료 시점에 애플리케이션 배포를 통한 DB 주소 변경 필요
     - 
 - 고려사항
-    - Sequence 동기화 필요: `AUTO_INCREMENT` 값을 맞추지 않고 데이터만 옮기면 전환 후 해당 컬럼 포함 테이블 관련 오류 발생(`Primary Key Duplicated`)
-    - 로컬 PostgreSQL 버전과 RDS 버전을 확인 후 일치시켜 이슈 발생 방지( https://github.com/100-hours-a-week/9-team-Devths-WIKI/issues/206)
+    - Sequence 동기화 필요: `AUTO_INCREMENT` 값을 맞추지 않고 데이터만 옮기면 전환 후 해당 컬럼 포함 테이블 관련 오류 발생(`Primary Key Duplicated`) ( https://github.com/100-hours-a-week/9-team-Devths-WIKI/issues/206)
+    - 로컬 PostgreSQL 버전과 RDS 버전을 확인 후 일치시켜 이슈 발생 방지
     - 보안 그룹 설정 필수
 
 ## 애플리케이션
