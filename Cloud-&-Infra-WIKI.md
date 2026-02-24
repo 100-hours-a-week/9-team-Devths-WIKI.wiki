@@ -126,6 +126,11 @@
 
 <br>
 
-## 8. 트러블슈팅 (Troubleshooting Log)
+## 8. 마이그레이션
+### **📄[V1 DB 마이그레이션: AWS DMS 활용한 마이그레이션](https://github.com/100-hours-a-week/9-team-Devths-WIKI/wiki/V1-Migration)**
+* **요약:** EC2에 있는 DB를 RDS로 AWS DMS를 활용하여 마이그레이션을 진행
+
+
+## 9. 트러블슈팅 (Troubleshooting Log)
 > 인프라/배포 관련 장애 발생 및 해결 기록
 #### [트러블 슈팅 보러가기](https://github.com/orgs/100-hours-a-week/projects/287/views/13)
