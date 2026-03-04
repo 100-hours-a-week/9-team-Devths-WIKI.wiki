@@ -312,8 +312,6 @@ CNI는 **Cilium 기반 네트워크**를 선택함.
 
 Ingress Controller는 Nginx Ingress Controller를 기본 선택으로 함.
 
-선정 이유는 WebSocket 지원과 설정 유연성이 높고, Ingress 리소스로 라우팅과 인증 정책을 표준화하기 용이하기 때문임.
-
 외부 로드밸런서와의 연결은 NodePort 방식으로 단순화하여 kubeadm 환경에서도 예측 가능한 동작을 확보함.
 
 WebSocket은 idle timeout과 keepalive 정책이 서비스 품질에 직접 영향을 주므로, Ingress 레벨에서 타임아웃 정책을 표준값으로 고정하는 운영이 필요함.
