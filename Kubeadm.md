@@ -289,7 +289,7 @@ Pending Pod 발생 시 자동으로 노드를 확장하도록 구성함.
 
 # 5. Kubernetes 네트워크 설계
 
-## 5.1 CNI 선택
+### 5.1 CNI 선택
 
 CNI는 **Cilium 기반 네트워크**를 선택함.
 | **구분** | **주요 기술** | **정책 제어**  | **관측 능력**  | **장점** | **단점** |
@@ -317,6 +317,7 @@ Ingress Controller는 Nginx Ingress Controller를 기본 선택으로 함.
 외부 로드밸런서와의 연결은 NodePort 방식으로 단순화하여 kubeadm 환경에서도 예측 가능한 동작을 확보함.
 
 WebSocket은 idle timeout과 keepalive 정책이 서비스 품질에 직접 영향을 주므로, Ingress 레벨에서 타임아웃 정책을 표준값으로 고정하는 운영이 필요함.
+
 <br>
 
 ### 5.3 API Gateway와 Ingress 비교
