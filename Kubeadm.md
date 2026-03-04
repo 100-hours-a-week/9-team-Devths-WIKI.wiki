@@ -308,13 +308,23 @@ CNI는 **Cilium 기반 네트워크**를 선택함.
 ---
 <br>
 
-## 5.2 Ingress 설계
+### 5.2 Ingress Controller 설계
 
-Ingress Controller는 Nginx Ingress Controller를 사용함.
+Ingress Controller는 Nginx Ingress Controller를 기본 선택으로 함.
 
-외부 ALB와 결합하여 다음과 같은 경로 기반 라우팅을 수행함.
+선정 이유는 WebSocket 지원과 설정 유연성이 높고, Ingress 리소스로 라우팅과 인증 정책을 표준화하기 용이하기 때문임.
 
-- `/` → Web
-- `/api` → Backend API
-- `/ws` → Chat Server
-- `/ai` → AI API
+외부 로드밸런서와의 연결은 NodePort 방식으로 단순화하여 kubeadm 환경에서도 예측 가능한 동작을 확보함.
+
+WebSocket은 idle timeout과 keepalive 정책이 서비스 품질에 직접 영향을 주므로, Ingress 레벨에서 타임아웃 정책을 표준값으로 고정하는 운영이 필요함.
+<br>
+
+### 5.3 API Gateway와 Ingress 비교
+
+Ingress는 Kubernetes 내부로 유입되는 L7 라우팅과 기본적인 인증·레이트리밋을 담당하는 역할로 정의함.
+
+API Gateway는 인증, 과금, 개발자 포털, 외부 공개 API 관리 같은 확장 기능을 제공하는 별도 계층으로 정의함.
+
+Devths의 초기 단계에서는 트래픽 진입점 표준화와 운영 단순성이 우선이므로 Ingress 중심으로 설계함.
+
+외부 파트너 연동과 공개 API가 커지면 API Gateway 도입을 확장 전략으로 두고, 내부 라우팅 표준은 Ingress로 유지하는 방향을 채택함.
