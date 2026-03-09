@@ -614,8 +614,9 @@ Devths 애플리케이션(Frontend, Backend API, Chat Server, AI API)은 **Kust
 
 ## 8. 모니터링 및 관측성 설계
 
-(수정 예정)
 <img width="480" height="545" alt="image" src="https://github.com/user-attachments/assets/27a112b7-abb6-4d98-9428-fdf140da02af" />
+
+(수정 예정)
 
 모니터링은 PLG 스택 중심으로 구성함. Prometheus는 메트릭, Loki는 로그, Grafana는 시각화, Tempo는 트레이스를 담당함. Devths는 프런트엔드 요청이 백엔드, 채팅, AI, 외부 데이터 서비스까지 이어질 수 있으므로 단일 지표만으로는 장애 원인 파악이 어려움. 따라서 메트릭·로그·트레이스를 함께 보는 구성이 필요함.
 
