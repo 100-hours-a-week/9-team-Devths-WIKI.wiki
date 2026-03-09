@@ -520,26 +520,6 @@ kubeadm 환경에서는 Clustr AutoScaler가 노드를 직접 생성하지 못�
 
 <br>
 
-### 6.4 Probe 전략
-
-Devths 서비스는 배포 안정성과 장애 복구를 위해 Kubernetes Probe를 활용함. 각 애플리케이션 파드는 Liveness Probe와 Readiness Probe를 통해 상태를 지속적으로 확인하도록 구성함. 
-
-<br>
-
-**Liveness Probe**
-
-애플리케이션이 정상 동작하지 않을 경우 파드를 자동으로 재시작하여 장애 상태가 장시간 지속되는 것을 방지함. 이를 통해 일시적인 Deadlock이나 내부 오류로 인해 서비스가 응답하지 않는 상황을 자동으로 복구하도록 설계함. 
-
-<br>
-
-**Readiness Probe**
-
-파드가 실제 트래픽을 받을 준비가 되었는지를 확인하는 역할을 수행함. 새 버전 파드가 배포되는 과정에서는 Readiness Probe가 성공한 이후에만 Service 트래픽이 전달되도록 구성하여 롤링 업데이트 과정에서 서비스 중단이 발생하지 않도록 함. <br>
-
-또한 AI API와 같이 초기 로딩 시간이 긴 서비스는 Startup Probe를 함께 적용하여 모델 로딩 과정에서 Liveness Probe가 오탐지하지 않도록 설계함. 이를 통해 모델 초기화가 완료된 이후부터 정상 상태 검사가 수행되도록 구성함. <br>
-
-이러한 Probe 전략을 통해 Devths 서비스는 배포 과정에서의 무중단 전환과 장애 발생 시 자동 복구(Self-Healing)를 동시에 확보하도록 설계함. <br>
-
 ---
 
 ## 7. 운영 도구 설계 및 CICD 파이프라인
