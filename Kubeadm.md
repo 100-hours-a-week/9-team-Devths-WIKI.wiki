@@ -122,7 +122,8 @@ Devths 서비스는 다음과 같은 이유로 kubeadm 기반 클러스터를 �
 
 ### 2.1 전체 구조
 
-![image.png](attachment:ce63a1de-aa62-46d5-adb5-5cfdea979c67:image.png)
+<img width="1914" height="2486" alt="image" src="https://github.com/user-attachments/assets/20d8b0aa-2899-47f3-8c6e-728bec8d1285" />
+
 
 외부 트래픽은 NLB를 통해 유입되고, NodePort를 통해 Gateway API 컨트롤러로 전달됨. 
 
@@ -543,7 +544,8 @@ Devths 서비스는 배포 안정성과 장애 복구를 위해 Kubernetes Probe
 
 ## 7. 운영 도구 설계 및 CICD 파이프라인
 
-![image.png](attachment:9a95b78f-e2d4-4ff9-8d9c-91ddb357ac26:image.png)
+<img width="1592" height="860" alt="image" src="https://github.com/user-attachments/assets/1c1c1156-ea05-4699-b4f9-5012fbcb729f" />
+
 
 ### 7.1 Argo CD
 
@@ -584,7 +586,8 @@ Devths 애플리케이션(Frontend, Backend API, Chat Server, AI API)은 **Kust
 
 ## 8. 모니터링 및 관측성 설계
 
-![image.png](attachment:3ec28301-55c5-40cb-81ae-2909e4c764b0:image.png)
+(수정 예정)
+<img width="960" height="1091" alt="image" src="https://github.com/user-attachments/assets/27a112b7-abb6-4d98-9428-fdf140da02af" />
 
 모니터링은 PLG 스택 중심으로 구성함. Prometheus는 메트릭, Loki는 로그, Grafana는 시각화, Tempo는 트레이스를 담당함. Devths는 프런트엔드 요청이 백엔드, 채팅, AI, 외부 데이터 서비스까지 이어질 수 있으므로 단일 지표만으로는 장애 원인 파악이 어려움. 따라서 메트릭·로그·트레이스를 함께 보는 구성이 필요함.
 
