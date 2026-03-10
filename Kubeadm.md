@@ -560,8 +560,9 @@ HPA는 기본적으로 metrics-server가 제공하는 CPU, Memory 메트릭을 �
 
 따라서 Backend API의 **RPS**, Chat Server의 **동시 연결 수**와 같은 서비스별 지표는 Prometheus와 Prometheus Adapter를 연계한 **Custom Metrics 기반 HPA**로 확장하도록 설계함.
 
+<br>
 
-### 6.4 Node Affinity 적용
+### 6.3 Node Affinity 적용
 
 Devths 서비스는 일반 API, 채팅 서버, AI 추론 서비스가 동시에 동작하는 구조이므로 워크로드 특성이 서로 다름. 특히 AI 추론 서비스는 높은 메모리 사용량과 CPU 부하를 동반하므로 일반 웹 서비스와 동일한 노드에 무작위로 배치될 경우 자원 경합(Resource Contention)이 발생할 가능성이 있음.
 
