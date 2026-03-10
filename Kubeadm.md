@@ -32,7 +32,7 @@
 - [6. 배포 및 확장 전략](#6-배포-및-확장-전략)
   - [6.1 Deployment 중심 배포](#61-deployment-중심-배포)
   - [6.2 HPA 전략](#62-hpa-전략)
-  - [6.3 ㅖㅐㅇ Affinity 적용](#63-pod-affinity-적용)
+  - [6.3 Pod Affinity 적용](#63-pod-affinity-적용)
   - [6.4 Node Autoscaler 전략](#64-node-autoscaler-전략)
 
 - [7. 운영 도구 설계 및 CICD 파이프라인](#7-운영-도구-설계-및-cicd-파이프라인)
