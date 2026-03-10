@@ -32,7 +32,8 @@
 - [6. 배포 및 확장 전략](#6-배포-및-확장-전략)
   - [6.1 Deployment 중심 배포](#61-deployment-중심-배포)
   - [6.2 HPA 전략](#62-hpa-전략)
-  - [6.3 Node Autoscaler 전략](#63-node-autoscaler-전략)
+  - [6.3 Node Affinity 적용](#63-node-affinity)
+  - [6.4 Node Autoscaler 전략](#63-node-autoscaler-전략)
 
 - [7. 운영 도구 설계 및 CICD 파이프라인](#7-운영-도구-설계-및-cicd-파이프라인)
   - [7.1 Argo CD](#71-argo-cd)
@@ -41,8 +42,6 @@
     - [7.2.2 Kustomize](#722-kustomize)
   - [7.3 External Secrets](#73-external-secrets)
   - [7.4 롤링 배포](#74-롤링-배포)
-
-- [8. 모니터링 및 관측성 설계](#8-모니터링-및-관측성-설계)
 
 </details>
 
@@ -536,13 +535,14 @@ Stateless 서비스는 모두 Deployment로 배포함. ReplicaSet은 Deployment 
 
 서비스별 확장 기준은 다음과 같이 가져감.
 
-| 서비스 | 확장 기준 | 최소 Replica | 최대 Replica | CPU request | Memory request |
-| --- | --- | --- | --- | --- | --- |
-| Frontend | CPU | 2 | 6 | 200m | 256Mi |
-| Backend API | CPU + RPS | 2 | 8 | 500m | 512Mi |
-| Chat Server | 메모리 + 연결 수 | 2 | 6 | 300m | 512Mi |
-| AI API | CPU + 메모리 | 1 | 4 | 1 CPU | 1GB |
-| Argo CD | 고정 또는 수동 조정 | 1 | 2 |  |  |
+서비스별 확장 기준은 다음과 같이 가져감.
+
+| 서비스 | 확장 기준 | 최소 Replica | 최대 Replica | CPU request | CPU Limit | Memory request | Memory Limit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Frontend | CPU | 2 | 6 | 200m | 400m | 256Mi | 512Mi |
+| Backend API | CPU + RPS | 2 | 8 | 500m | 1000m | 512Mi | 1024Mi |
+| Chat Server | 메모리 + 연결 수 | 2 | 6 | 300m | 600m | 512Mi | 1024Mi |
+| AI API | CPU + 메모리 | 2 | 6 | 1000m | 2000m | 1GB | 2GB |
 
 HPA는 기본적으로 metrics-server가 제공하는 CPU, Memory 메트릭을 사용함.
 
@@ -552,9 +552,96 @@ HPA는 기본적으로 metrics-server가 제공하는 CPU, Memory 메트릭을 �
 
 따라서 Backend API의 **RPS**, Chat Server의 **동시 연결 수**와 같은 서비스별 지표는 Prometheus와 Prometheus Adapter를 연계한 **Custom Metrics 기반 HPA**로 확장하도록 설계함.
 
+HPA는 기본적으로 metrics-server가 제공하는 CPU, Memory 메트릭을 사용함.
+
+다만 Devths 서비스는 단순 CPU 사용량보다 **서비스 특성 기반 확장이 중요한 구조임.** 
+
+특히 채팅 서버는 동시 연결 수 증가에 따라 메모리 사용량이 크게 증가하고, Backend API는 요청량에 따라 부하가 급격히 증가할 수 있음.
+
+따라서 Backend API의 **RPS**, Chat Server의 **동시 연결 수**와 같은 서비스별 지표는 Prometheus와 Prometheus Adapter를 연계한 **Custom Metrics 기반 HPA**로 확장하도록 설계함.
+
+
+### 6.4 Node Affinity 적용
+
+Devths 서비스는 일반 API, 채팅 서버, AI 추론 서비스가 동시에 동작하는 구조이므로 워크로드 특성이 서로 다름. 특히 AI 추론 서비스는 높은 메모리 사용량과 CPU 부하를 동반하므로 일반 웹 서비스와 동일한 노드에 무작위로 배치될 경우 자원 경합(Resource Contention)이 발생할 가능성이 있음.
+
+이를 방지하기 위해 Kubernetes의 **Node Affinity와 Taint/Toleration을 활용한 워크로드 분리 전략**을 적용함. Node Affinity는 특정 라벨을 가진 노드에 파드를 배치하도록 유도하는 기능이며, Taint/Toleration은 특정 노드가 일반 파드를 거부하도록 만드는 기능임. 두 기능을 함께 사용하면 특정 워크로드를 특정 노드 풀에 강제 배치할 수 있음.<br>
+
+**Pod Affinity / Anti-Affinity 설계**
+
+Affinity는 스케줄러에게 Pod 배치 위치를 제어하는 설정임. Request/Limit만으로는 한 노드에 특정 Pod가 집중되는 상황을 막을 수 없으므로 Affinity를 함께 설계해야 함.
+
+**podAntiAffinity (Hard):**
+같은 종류의 Pod를 반드시 다른 노드에 배치
+조건 불만족 시 Pending — 같은 노드 배치보다 Pending이 나음
+
+**podAntiAffinity (Soft):**
+가능하면 다른 노드에 배치하되, 불가피한 경우 허용
+노드가 부족한 상황에서도 서비스 중단 방지
+
+모든 서비스는 Taint 없이 Worker Node 4대 어디든 스케줄링 가능하도록 구성하고, podAntiAffinity Soft 설정으로 분산 배치를 유도함. PriorityClass는 사용하지 않음. Cluster Autoscaler가 자원 부족 시 노드를 추가하므로 강제 축출이 발생하지 않음.
+
+서비스 별 어피니티 설정
+
+FE
+
+```yaml
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchLabels:
+            app: frontend
+        topologyKey: kubernetes.io/hostname
+    - weight: 50
+      podAffinityTerm:
+        labelSelector:
+          matchLabels:
+            app: backend-api
+        topologyKey: kubernetes.io/hostname
+```
+
+BE
+
+```yaml
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchLabels:
+            app: frontend
+        topologyKey: kubernetes.io/hostname
+    - weight: 50
+      podAffinityTerm:
+        labelSelector:
+          matchLabels:
+            app: backend-api
+        topologyKey: kubernetes.io/hostname
+```
+
+AI
+
+```yaml
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchLabels:
+            app: ai-api
+        topologyKey: kubernetes.io/hostname
+```
+
+HPA max 6이 노드 수(4)를 초과하더라도 Soft 설정이므로 같은 노드에 공존 가능하여 Pending 없이 스케줄링됨.
+
 <br>
 
-### 6.3 Node Autoscaler 전략
+### 6.4 Node Autoscaler 전략
 
 파드 확장만으로는 스케줄링이 안 되는 상황을 막기 위해 Cluster Autoscaler를 함께 사용함.
 
@@ -567,6 +654,7 @@ HPA는 기본적으로 metrics-server가 제공하는 CPU, Memory 메트릭을 �
 kubeadm 환경에서는 Clustr AutoScaler가 노드를 직접 생성하지 못함. 노드 생성 기능은 클라우드 인프라가 담당하고, CA는 ASG의 크기를 조절하는 컨트롤러 역할만 수행함
 
 <br>
+
 
 ---
 
@@ -609,15 +697,3 @@ Devths 애플리케이션(Frontend, Backend API, Chat Server, AI API)은 **Kust
 ### 7.4 롤링 배포
 
 새 이미지가 Git에 반영되면 Argo CD가 변경을 감지하고 Deployment를 갱신함. 새 파드는 readiness가 통과된 뒤에만 트래픽을 받으며, 이후 기존 파드가 순차 종료됨. 따라서 커뮤니티, 캘린더, 채팅 기능을 운영 중인 상태에서도 배포가 가능함.
-
----
-
-## 8. 모니터링 및 관측성 설계
-
-<img width="480" height="545" alt="image" src="https://github.com/user-attachments/assets/27a112b7-abb6-4d98-9428-fdf140da02af" />
-
-(수정 예정)
-
-모니터링은 PLG 스택 중심으로 구성함. Prometheus는 메트릭, Loki는 로그, Grafana는 시각화, Tempo는 트레이스를 담당함. Devths는 프런트엔드 요청이 백엔드, 채팅, AI, 외부 데이터 서비스까지 이어질 수 있으므로 단일 지표만으로는 장애 원인 파악이 어려움. 따라서 메트릭·로그·트레이스를 함께 보는 구성이 필요함.
-
-Collector를 두어 다중 인스턴스 환경에서도 로그와 트레이스를 중앙 수집하도록 설계함. Alloy와 NodeExpotert를 DaemonSet을 두기 때문에 워커노드에 있는 모든 Pod들을 모니터링할 수 있게 한다.
