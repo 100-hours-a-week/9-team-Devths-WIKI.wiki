@@ -135,7 +135,7 @@ GitLab/Azure 환경을 사용하지않기에 제외하였습니다.
 | `release` | 배포 전 운영 환경 검증, QA 검증 | dev → release → main |
 | `develop` | 개발 통합 브랜치 | PR 리뷰 후 병합 |
 | `feat/*` | 기능 개발 | Push |
-| `hotfix/*` | 긴급 패치 및 운영 버그 수정 | main에서 분기 → release 로 병합 |
+| `hotfix/*` | 긴급 패치 및 운영 버그 수정 | main에서 분기 → main 로 병합 |
 
 <br>
 
