@@ -200,9 +200,9 @@ prod에서는 Stateless 서비스만 Kubernetes 내부에 배치하고, PostgreS
 
 | 구분 | 수량 | 역할 |
 | --- | --- | --- |
-| Master Node | 1 | API Server, Scheduler, Controller Manager |
-| Worker Node | 2 | Frontend, Backend, Chat, API 배치 |
-| 총 노드 수 | 3 | 최소 운영 기준 |
+| Master Node | 3 | API Server, Scheduler, Controller Manager |
+| Worker Node | 4 | Frontend, Backend, Chat, API 배치 |
+| 총 노드 수 | 7 | 최소 운영 기준 |
 
 AI 워크로드는 메모리 사용량이 크고 일반 API와 자원 충돌 가능성이 높으므로 전용 워커 또는 taint/toleration 기반 분리를 권장함.
 
@@ -222,10 +222,10 @@ DB까지 Pod + PV/PVC로 올려서 서비스 간 통합 테스트와 장애 복�
 
 | 구분 | 수량 | 역할 |
 | --- | --- | --- |
-| Master Node | 1 | API Server, Scheduler, Controller Manager |
-| Worker Node | 2 | Frontend, Backend, Chat, API 배치 |
-| DB Node | 1 | Postgre, Redis, Kafka, VectorDB 배치 |
-| 총 노드 수 | 3 | 최소 운영 기준 |
+| Master Node | 3 | API Server, Scheduler, Controller Manager |
+| Worker Node | 4 | Frontend, Backend, Chat, API 배치 |
+| DB Node | 2 | Postgre, Redis, Kafka, VectorDB 배치 |
+| 총 노드 수 | 9 | 최소 운영 기준 |
 
 ---
 
