@@ -562,21 +562,20 @@ HPA는 기본적으로 metrics-server가 제공하는 CPU, Memory 메트릭을 �
 
 <br>
 
-### 6.3 Node Affinity 적용
+### 6.3 Pod Affinity 적용
 
-Devths 서비스는 일반 API, 채팅 서버, AI 추론 서비스가 동시에 동작하는 구조이므로 워크로드 특성이 서로 다름. 특히 AI 추론 서비스는 높은 메모리 사용량과 CPU 부하를 동반하므로 일반 웹 서비스와 동일한 노드에 무작위로 배치될 경우 자원 경합(Resource Contention)이 발생할 가능성이 있음.
+Devths Pod가 동일한 노드에 무작위로 배치될 경우 자원 경합(Resource Contention)이 발생할 가능성과 SPOF의 가능성이 있음.
 
-이를 방지하기 위해 Kubernetes의 **Node Affinity와 Taint/Toleration을 활용한 워크로드 분리 전략**을 적용함. Node Affinity는 특정 라벨을 가진 노드에 파드를 배치하도록 유도하는 기능이며, Taint/Toleration은 특정 노드가 일반 파드를 거부하도록 만드는 기능임. 두 기능을 함께 사용하면 특정 워크로드를 특정 노드 풀에 강제 배치할 수 있음.<br>
-
+이를 방지하기 위해 Kubernetes의 **Pod Anti-Affinity를 활용한 워크로드 분리 전략**을 적용함. 
 **Pod Affinity / Anti-Affinity 설계**
 
 Affinity는 스케줄러에게 Pod 배치 위치를 제어하는 설정임. Request/Limit만으로는 한 노드에 특정 Pod가 집중되는 상황을 막을 수 없으므로 Affinity를 함께 설계해야 함.
 
-**podAntiAffinity (Hard):**
+**pod- AntiAffinity (Hard):**
 같은 종류의 Pod를 반드시 다른 노드에 배치
 조건 불만족 시 Pending — 같은 노드 배치보다 Pending이 나음
 
-**podAntiAffinity (Soft):**
+**pod- AntiAffinity (Soft):**
 가능하면 다른 노드에 배치하되, 불가피한 경우 허용
 노드가 부족한 상황에서도 서비스 중단 방지
 
