@@ -1,7 +1,5 @@
 # 모델 평가 및 Langfuse 기반 모델 고도화
 
-
-
 ---
 
 ## 목차
@@ -277,7 +275,7 @@ async def chat(self, question: str, session_id: str) -> str:
 
 ## 6. Phase 5: LLM-as-Judge 기반 자동 평가 시스템
 
-### 6.1 JudgeService 구현
+### 6.1 JudgeService 구현 
 
 ```python
 # app/services/judge_service.py (실제 구현)
@@ -429,7 +427,7 @@ curl -X POST /ai/evaluation/llm-judge \
 
 ## 7. Phase 6: 평가 기준 고도화 (Faithfulness, Context Relevance)
 
-### 7.1 RAG Triad 평가 체계 
+### 7.1 RAG Triad 평가 체계
 
 Chip Huyen의 AI Engineering Chapter 4와 RAGAS 프레임워크를 참고하여 RAG 파이프라인 전용 평가 기준을 추가했습니다.
 
@@ -520,7 +518,7 @@ GPT-4o     → 채점B ─┘
   ↑ 불일치 항목 = 주관적/모호한 기준 → 개선 대상
 ```
 
-### 8.2 Multi-Judge 설계 
+### 8.2 Multi-Judge 설계
 
 ```python
 # 계획된 구현
@@ -594,7 +592,69 @@ lora_config = LoraConfig(
 # 3. 기술 면접 + 인성 면접 스타일 분리
 ```
 
-### 9.3 파인튜닝 전후 비교 평가
+### 9.3 SageMaker 기반 학습 파이프라인 구현
+
+#### 9.3.1 데이터 전처리 (Processing Job)
+
+- **입력**: `s3://devths-storage-dev/uploads/training-data/.../interview_feedback.jsonl`
+- **이미지/리소스**: `sagemaker-scikit-learn:1.2-1-cpu-py3` (ml.t3.medium 1대)
+- **스크립트**: `/opt/ml/processing/input/code/preprocess.py`
+  - JSONL 인터뷰 피드백을 DataFrame으로 로드
+  - **train/val 8:2 분할(random_state=42)** 후 `/opt/ml/processing/output/{train,val}` 경로에 `train.jsonl`, `val.jsonl` 저장
+- **출력 S3 경로**:
+  - `s3://devths-storage-dev/processed-data/train/`
+  - `s3://devths-storage-dev/processed-data/val/`
+
+즉, Langfuse에서 수집한 인터뷰 피드백을 **SageMaker 학습용 배치 데이터**로 표준화하는 단계이다.
+
+#### 9.3.2 AMT 하이퍼파라미터 튜닝 (Tuning Job)
+
+- **Tuning Job**: `exaone-tuning-job-54`
+- **목표 메트릭**: 학습 로그에서 `'eval_loss': ([0-9\.]+)` 패턴을 정규식으로 파싱해 `eval_loss` 최소화
+- **탐색 범위**:
+  - `learning_rate` ∈ \[1e-5, 1e-4] (Logarithmic 스케일)
+- **리소스/전략**:
+  - Strategy: Bayesian
+  - MaxNumberOfTrainingJobs: 2, MaxParallelTrainingJobs: 1
+  - 인스턴스: `ml.g5.xlarge` GPU 1대
+- **공통 환경**:
+  - `MLFLOW_TRACKING_URI`, `MLFLOW_EXPERIMENT_NAME` 를 주입해 각 시도를 **MLflow 실험**으로 기록
+
+AMT는 동일한 `train.py`를 사용하되 learning_rate만 바꿔 실행하고,  
+**가장 낮은 eval_loss를 낸 조합이 이후 학습·배포 후보**가 된다.
+
+#### 9.3.3 EXAONE 7.8B LoRA 학습 (Training Job)
+
+- **학습 스크립트**: `sagemaker_src/train.py`
+- **베이스 모델**: `LGAI-EXAONE/EXAONE-3.0-7.8B-Instruct`
+- **주요 설정**:
+  - 4-bit NF4 양자화 + `torch.bfloat16` 계산 (BitsAndBytesConfig)
+  - LoRA(r=8, α=16, target_modules=`["q_proj","k_proj","v_proj","o_proj"]`, dropout=0.05)
+  - `num_train_epochs=3`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=8`
+  - `optim="paged_adamw_8bit"`, `gradient_checkpointing_enable()`
+  - `eval_strategy="steps"`, `eval_steps=50`, `save_steps=50`
+- **입력 채널**:
+  - `train`: `s3://devths-storage-dev/processed-data/train/`
+  - `val`:   `s3://devths-storage-dev/processed-data/val/`
+- **출력**:
+  - `SM_MODEL_DIR` 에 LoRA 어댑터 가중치 + 토크나이저 저장
+  - `s3://devths-storage-dev/models/exaone-tuned/` 경로로 모델 아티팩트 업로드
+
+Airflow DAG(`KTB-Final`)에서는 `data(Processing) → AMT(Tuning) → train(Training)` 순으로  
+위 세 단계를 하나의 **엔드투엔드 SageMaker 파이프라인**으로 실행할 수 있도록 정의하였다.
+
+#### 9.3.4 SageMaker 학습 결과 평가 (Langfuse + Gemini)
+
+- `sagemaker_src/evaluate.py` 에서 **Langfuse Observations API**로 특정 `run_id` 태그의 Generation 로그를 조회
+- `gemini-2.5-flash` 를 Judge로 사용해 **1~100점 단일 스코어**를 산출
+  - 여러 개의 `GEMINI_API_KEYS` 를 라운드로빈 + backoff 로 사용해 429/RESOURCE_EXHAUSTED 에러 대응
+- 채점 결과는 Langfuse `scores` 엔드포인트에 `gemini_eval_score` 이름으로 기록
+- 평균 점수가 `threshold`(기본 85점) 미만이면 `Exception`을 발생시켜 **해당 학습 결과를 배포 후보에서 제외**
+
+이를 통해 **데이터 전처리 → 하이퍼파라미터 튜닝 → LoRA 학습 → Langfuse 기반 자동 평가** 까지가  
+SageMaker + Langfuse 조합으로 하나의 실험 파이프라인으로 구현되었다.
+
+### 9.4 파인튜닝 전후 비교 평가
 
 ```
 [평가 파이프라인]
@@ -663,13 +723,13 @@ lora_config = LoraConfig(
 ### 10.2 구현 완료 vs 계획
 
 | 단계 | 기능 | 상태 |
-|:---:|------|:---:|
+|:---:|------|:---:|:---:|
 | Phase 1 | Gemini API 직접 호출 | ✅ 완료 |
 | Phase 2 | 프롬프트 템플릿 분리 | ✅ 완료 |
-| Phase 3 | LangChain/LCEL 도입 | ✅ 완료 | 
-| Phase 4 | Langfuse 모니터링 | ✅ 완료 | 
+| Phase 3 | LangChain/LCEL 도입 | ✅ 완료 |
+| Phase 4 | Langfuse 모니터링 | ✅ 완료 |
 | Phase 5 | LLM-as-Judge 4기준 | ✅ 완료 |
-| Phase 6 | Faithfulness/Context Relevance | 📋 계획 | 
+| Phase 6 | Faithfulness/Context Relevance | 📋 계획 |
 | Phase 7 | Multi-Judge 합의 | 📋 계획 | 
 | Phase 8 | EXAONE 파인튜닝 평가 | 📋 계획 | 
 
@@ -705,5 +765,5 @@ lora_config = LoraConfig(
    - Heuristic Scorer로 LLM 호출 최소화
 
 
-
+---
 
