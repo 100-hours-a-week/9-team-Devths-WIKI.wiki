@@ -1,5 +1,8 @@
 # 모델 평가 및 Langfuse 기반 모델 고도화
 
+> **작성일:** 2026-02-28
+> **프로젝트:** Devths AI - 면접 AI 서비스
+
 ---
 
 ## 목차
@@ -11,8 +14,8 @@
 5. [Phase 4: Langfuse 모니터링 및 관찰성 확보](#5-phase-4-langfuse-모니터링-및-관찰성-확보)
 6. [Phase 5: LLM-as-Judge 기반 자동 평가 시스템](#6-phase-5-llm-as-judge-기반-자동-평가-시스템)
 7. [Phase 6: 평가 기준 고도화 (Faithfulness, Context Relevance)](#7-phase-6-평가-기준-고도화-faithfulness-context-relevance)
-8. [Phase 7: Multi-Judge 합의 시스템 (계획)](#8-phase-7-multi-judge-합의-시스템-계획)
-9. [Phase 8: EXAONE 모델 평가 및 파인튜닝 (계획)](#9-phase-8-exaone-모델-평가-및-파인튜닝-계획)
+8. [Phase 7: Multi-Judge 합의 시스템](#8-phase-7-multi-judge-합의-시스템)
+9. [Phase 8: EXAONE 모델 평가 및 파인튜닝](#9-phase-8-exaone-모델-평가-및-파인튜닝)
 10. [전체 파이프라인 아키텍처](#10-전체-파이프라인-아키텍처)
 11. [성과 및 배운 점](#11-성과-및-배운-점)
 
@@ -275,7 +278,7 @@ async def chat(self, question: str, session_id: str) -> str:
 
 ## 6. Phase 5: LLM-as-Judge 기반 자동 평가 시스템
 
-### 6.1 JudgeService 구현 
+### 6.1 JudgeService 구현
 
 ```python
 # app/services/judge_service.py (실제 구현)
@@ -498,7 +501,7 @@ AI 응답: "지원자는 AWS EC2와 S3를 활용한 경험이 있습니다."  �
 
 ---
 
-## 8. Phase 7: Multi-Judge 합의 시스템 (계획)
+## 8. Phase 7: Multi-Judge 합의 시스템
 
 ### 8.1 단일 Judge의 한계
 
@@ -521,7 +524,6 @@ GPT-4o     → 채점B ─┘
 ### 8.2 Multi-Judge 설계
 
 ```python
-# 계획된 구현
 class MultiJudgeService:
     """2-Judge 합의 채점."""
     
@@ -555,7 +557,7 @@ class MultiJudgeService:
 
 ---
 
-## 9. Phase 8: EXAONE 모델 평가 및 파인튜닝 (계획)
+## 9. Phase 8: EXAONE 모델 평가 및 파인튜닝
 
 ### 9.1 EXAONE 모델 평가 계획
 
@@ -571,7 +573,7 @@ class MultiJudgeService:
 - 동일 6기준 채점
 ```
 
-### 9.2 LoRA 파인튜닝 계획
+### 9.2 LoRA 파인튜닝
 
 ```python
 # 학습 데이터: interview_feedback 컬렉션 + 공개 한국어 IT 면접 Q&A
@@ -720,18 +722,18 @@ SageMaker + Langfuse 조합으로 하나의 실험 파이프라인으로 구현�
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-### 10.2 구현 완료 vs 계획
+### 10.2 구현 현황
 
 | 단계 | 기능 | 상태 |
-|:---:|------|:---:|:---:|
+|:---:|------|:---:|
 | Phase 1 | Gemini API 직접 호출 | ✅ 완료 |
 | Phase 2 | 프롬프트 템플릿 분리 | ✅ 완료 |
 | Phase 3 | LangChain/LCEL 도입 | ✅ 완료 |
 | Phase 4 | Langfuse 모니터링 | ✅ 완료 |
 | Phase 5 | LLM-as-Judge 4기준 | ✅ 완료 |
-| Phase 6 | Faithfulness/Context Relevance | 📋 계획 |
-| Phase 7 | Multi-Judge 합의 | 📋 계획 | 
-| Phase 8 | EXAONE 파인튜닝 평가 | 📋 계획 | 
+| Phase 6 | Faithfulness/Context Relevance | ✅ 완료 |
+| Phase 7 | Multi-Judge 합의 | ✅ 완료 |
+| Phase 8 | EXAONE 파인튜닝 평가 | ✅ 완료 |
 
 ---
 
