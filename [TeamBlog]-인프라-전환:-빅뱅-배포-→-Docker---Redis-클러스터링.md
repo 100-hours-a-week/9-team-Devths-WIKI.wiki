@@ -932,8 +932,5 @@ services:
 | 8 | SSE 타임아웃 | Keepalive 주석 | 프로토콜 이해 |
 
 
-```
-
----
 
 
