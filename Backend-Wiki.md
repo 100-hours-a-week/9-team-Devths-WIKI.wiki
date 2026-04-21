@@ -1,6 +1,5 @@
 # Devths Backend Wiki
 
-### ~~[서비스 바로가기](여기에_서비스_URL_삽입)~~ 개발 후 추가 예정
 [Backend Repository](https://github.com/100-hours-a-week/9-team-Devths-BE)
 
 <br />
