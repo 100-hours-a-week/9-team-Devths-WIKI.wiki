@@ -1347,15 +1347,21 @@ bash lag_monitor.sh
 → 5초 간격으로 Lag 실시간 출력
 
 > **🚨 트러블슈팅 (Rate Limit 이슈)**
-> - 현상: 부하 주입 중 API 환경의 Redis 기반 Rate Limiting(ex. 1분당 100건)에 도달하여 HTTP 429 에러가 다량 발생했습니다.
+> - 현상: 부하 주입 중 API 환경의 Redis 기반 Rate Limiting(1분당 100건)에 도달하여 HTTP 429 에러가 다량 발생했습니다.
 > - 조치: V2 Redis 인스턴스의 Rate Limit Key(`rate-limit:board:*`)를 주기적으로 날려주는 쉘 스크립트(`reset_rl.sh`)를 작성하여 별도의 터미널(터미널 3)에서 1초 주기로 백그라운드 실행하도록 하여 해결했습니다.
 > - 재시도: 이전 부하 데이터를 일괄 `DELETE` 쿼리로 정리한 뒤, Rate Limit 우회 스크립트와 함께 k6 부하를 재개하여 안정적인 0% 에러율을 유지한 채 컷오버를 진행했습니다.
+> 실사용자 데이터는 건드리지 않도록 초기화 스크립트를 테스트 계정에 한정하여 진행하였습니다. 
 
 ```bash
-# reset_rl.sh
+# reset_rl.sh — 테스트 계정의 게시판 쓰기 제한 키만 삭제 (키 형식: {prefix}:{yyyyMMdd}:{apiType}:{userId})
 #!/bin/bash
+REDIS="redis-cli -h <redis-endpoint> -p 6379"
+TEST_USER_IDS="<테스트 계정 ID 목록, 공백 구분>"
 while true; do
-  redis-cli -h <redis-endpoint> -p 6379 KEYS "rate-limit:board:*" | xargs -r redis-cli -h <redis-endpoint> -p 6379 DEL
+  TODAY=$(TZ=Asia/Seoul date +%Y%m%d)   # 앱의 LocalDate.now() 기준 날짜와 맞춘다
+  for id in $TEST_USER_IDS; do
+    $REDIS DEL "ratelimit:${TODAY}:board.write:${id}" > /dev/null
+  done
   sleep 1
 done
 ```
