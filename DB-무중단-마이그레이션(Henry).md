@@ -418,6 +418,7 @@ ORDER BY sequencename;
 SELECT
     schemaname,
     tablename,
+-- 행 수는 정정 쿼리의 row_count 사용
     n_live_tup AS row_count
 FROM pg_stat_user_tables
 ORDER BY tablename;
@@ -438,8 +439,8 @@ GROUP BY tablename;
 ```
 > ※ 정정 : 초기 문서의 체크섬 쿼리는 데이터 행이 아니라 테이블 목록을 해싱하는 오류가 있었습니다. 실제 검증은 테이블별 데이터 행 비교로 진행했고, 아래 쿼리는 그 방식을 재현할 수 있게 정리한 것입니다.
 수정된 쿼리는 다음과 같습니다
-``` bash
-# 수정된 쿼리
+``` sql
+-- 수정된 쿼리
 SET TimeZone = 'UTC'; SET DateStyle = 'ISO, YMD'; SET extra_float_digits = 3;
 
 SELECT format(
@@ -1347,10 +1348,10 @@ bash lag_monitor.sh
 → 5초 간격으로 Lag 실시간 출력
 
 > **🚨 트러블슈팅 (Rate Limit 이슈)**
-> - 현상: 부하 주입 중 API 환경의 Redis 기반 Rate Limiting(1분당 100건)에 도달하여 HTTP 429 에러가 다량 발생했습니다.
-> - 조치: V2 Redis 인스턴스의 Rate Limit Key(`rate-limit:board:*`)를 주기적으로 날려주는 쉘 스크립트(`reset_rl.sh`)를 작성하여 별도의 터미널(터미널 3)에서 1초 주기로 백그라운드 실행하도록 하여 해결했습니다.
-> - 재시도: 이전 부하 데이터를 일괄 `DELETE` 쿼리로 정리한 뒤, Rate Limit 우회 스크립트와 함께 k6 부하를 재개하여 안정적인 0% 에러율을 유지한 채 컷오버를 진행했습니다.
-> 실사용자 데이터는 건드리지 않도록 초기화 스크립트를 테스트 계정에 한정하여 진행하였습니다. 
+> - 현상: 부하 주입 중 API의 Redis 기반 Rate Limiting(사용자별 하루 300건, 게시글 · 댓글 · 좋아요 쓰기 합산)에 도달해 HTTP 429 에러가 다량 발생했습니다.
+> - 조치: 팀과 사전 협의한 뒤, 부하 테스트 동안에만 k6 테스트 계정의 게시판 쓰기 제한 키(ratelimit:{yyyyMMdd}:board.write:{userId})를 1초마다 비우는 스크립트(reset_rl.sh)를 별도 터미널(터미널 3)에서 실행했습니다.
+> - 재시도: 테스트 계정과 테스트 계정이 생성한 게시글 · 댓글 · 채팅 데이터를 일괄 DELETE로 정리한 뒤 k6 부하를 재개해, 에러율 0%를 유지한 채 컷오버를 진행했습니다.
+> 범위: 실사용자의 제한 키와 데이터는 건드리지 않았고, 키는 다음 요청 때 다시 생기므로 원상복구는 필요 없었습니다. 
 
 ```bash
 # reset_rl.sh — 테스트 계정의 게시판 쓰기 제한 키만 삭제 (키 형식: {prefix}:{yyyyMMdd}:{apiType}:{userId})
@@ -1375,6 +1376,7 @@ k6 확인 포인트:
 ```sql
 -- [검증 1] 테이블별 Row Count 비교
 -- V1과 RDS 양쪽에서 실행 후 결과 대조
+-- 행 수는 정정 쿼리의 row_count 사용
 SELECT schemaname, tablename, n_live_tup AS row_count
 FROM pg_stat_user_tables
 ORDER BY tablename;
@@ -1393,6 +1395,26 @@ FROM (
 ) sub
 GROUP BY tablename;
 ```
+> ※ 정정 : 초기 문서의 체크섬 쿼리는 데이터 행이 아니라 테이블 목록을 해싱하는 오류가 있었습니다. 실제 검증은 테이블별 데이터 행 비교로 진행했고, 아래 쿼리는 그 방식을 재현할 수 있게 정리한 것입니다.
+수정된 쿼리는 다음과 같습니다
+``` sql
+-- 수정된 쿼리
+SET TimeZone = 'UTC'; SET DateStyle = 'ISO, YMD'; SET extra_float_digits = 3;
+
+SELECT format(
+  'SELECT %L AS tbl, count(*) AS row_count, md5(coalesce(string_agg(md5(t::text), '''' ORDER BY %s), '''')) AS checksum FROM %I.%I t',
+  c.relname,
+  string_agg(quote_ident(a.attname), ', ' ORDER BY array_position(i.indkey::int2[], a.attnum)),
+  n.nspname, c.relname)
+FROM pg_index i
+JOIN pg_class c     ON c.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey)
+WHERE i.indisprimary AND n.nspname = 'public'
+GROUP BY n.nspname, c.relname
+\gexec
+```
+
 
 ```sql
 -- [검증 3] 시퀀스 목록 비교
@@ -1685,6 +1707,7 @@ rm /tmp/devths_schema_*.sql
 SELECT
     schemaname,
     tablename,
+-- 행 수는 정정 쿼리의 row_count 사용
     n_live_tup AS row_count
 FROM pg_stat_user_tables
 ORDER BY tablename;
