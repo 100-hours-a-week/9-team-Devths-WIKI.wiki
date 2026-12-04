@@ -1354,8 +1354,9 @@ bash lag_monitor.sh
 > 범위: 실사용자의 제한 키와 데이터는 건드리지 않았고, 키는 다음 요청 때 다시 생기므로 원상복구는 필요 없었습니다. 
 
 ```bash
-# reset_rl.sh — 테스트 계정의 게시판 쓰기 제한 키만 삭제 (키 형식: {prefix}:{yyyyMMdd}:{apiType}:{userId})
 #!/bin/bash
+# reset_rl.sh 
+# - 테스트 계정의 게시판 쓰기 제한 키만 삭제 (키 형식: {prefix}:{yyyyMMdd}:{apiType}:{userId})
 REDIS="redis-cli -h <redis-endpoint> -p 6379"
 TEST_USER_IDS="<테스트 계정 ID 목록, 공백 구분>"
 while true; do
@@ -1747,9 +1748,31 @@ GROUP BY tablename
 ORDER BY tablename;
 ```
 
+> ※ 정정 : 초기 문서의 체크섬 쿼리는 데이터 행이 아니라 테이블 목록을 해싱하는 오류가 있었습니다. 실제 검증은 테이블별 데이터 행 비교로 진행했고, 아래 쿼리는 그 방식을 재현할 수 있게 정리한 것입니다.
+수정된 쿼리는 다음과 같습니다
+``` sql
+-- 수정된 쿼리
+SET TimeZone = 'UTC'; SET DateStyle = 'ISO, YMD'; SET extra_float_digits = 3;
+
+SELECT format(
+  'SELECT %L AS tbl, count(*) AS row_count, md5(coalesce(string_agg(md5(t::text), '''' ORDER BY %s), '''')) AS checksum FROM %I.%I t',
+  c.relname,
+  string_agg(quote_ident(a.attname), ', ' ORDER BY array_position(i.indkey::int2[], a.attnum)),
+  n.nspname, c.relname)
+FROM pg_index i
+JOIN pg_class c     ON c.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey)
+WHERE i.indisprimary AND n.nspname = 'public'
+GROUP BY n.nspname, c.relname
+\gexec
+```
+
+
+
 주의사항
 
-- Logical Replication 진행 중에는 V1에 변경이 계속 발생하므로 Checksum은 Lock-Free 상태에서도 Lag가 0에 수렴하는 한 동기화된 것으로 간주.
+Logical Replication 진행 중에는 V1에 변경이 계속 발생하므로, Checksum은 쓰기를 멈춘 컷오버 직전 시점에 비교하거나 id 범위를 고정해 비교한다.
 - 컷오버 직전 Checksum 비교 → 일치 확인 → ALB(로드밸런서) 타겟 그룹 스위칭 순서로 진행.
 
 | 결과 | 판단 | 조치 |
