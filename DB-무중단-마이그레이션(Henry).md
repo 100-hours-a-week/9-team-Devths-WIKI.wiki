@@ -135,7 +135,7 @@ AWS RDS로 전환하면 다음과 같은 이점 확보가 가능하다.
     | 항목 | 기준 | 검증 방법 |
     | --- | --- | --- |
     | Row Count | V1 = V2 (100% 일치) | 테이블별 COUNT 비교 |
-    | Checksum | V1 = V2 (100% 일치) | MD5 해시 비교 |
+    | Checksum | V1 = V2 (100% 일치) | MD5 데이터 해시 비교 |
     | 시퀀스 | V2 >= V1 (컷오버 시점 기준) | pg_sequences 비교 |
     | 인덱스 | V1과 동일한 인덱스 구성 | pg_indexes 비교 |
     | 제약조건 | V1과 동일한 제약조건 구성 | information_schema 비교 |
@@ -436,6 +436,27 @@ FROM (
 ) sub
 GROUP BY tablename;
 ```
+> ※ 정정 : 초기 문서의 체크섬 쿼리는 데이터 행이 아니라 테이블 목록을 해싱하는 오류가 있었습니다. 실제 검증은 테이블별 데이터 행 비교로 진행했고, 아래 쿼리는 그 방식을 재현할 수 있게 정리한 것입니다.
+수정된 쿼리는 다음과 같습니다
+``` bash
+# 수정된 쿼리
+SET TimeZone = 'UTC'; SET DateStyle = 'ISO, YMD'; SET extra_float_digits = 3;
+
+SELECT format(
+  'SELECT %L AS tbl, count(*) AS row_count, md5(coalesce(string_agg(md5(t::text), '''' ORDER BY %s), '''')) AS checksum FROM %I.%I t',
+  c.relname,
+  string_agg(quote_ident(a.attname), ', ' ORDER BY array_position(i.indkey::int2[], a.attnum)),
+  n.nspname, c.relname)
+FROM pg_index i
+JOIN pg_class c     ON c.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey)
+WHERE i.indisprimary AND n.nspname = 'public'
+GROUP BY n.nspname, c.relname
+\gexec
+```
+
+
 
 ```bash
 # [컷오버 후] 애플리케이션 헬스체크 모니터링
